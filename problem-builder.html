@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEEEXtreme Problem Builder</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --panel2: #1d232b; --border: #2a323d;
+    --text: #d7dde6; --muted: #8a94a3; --accent: #4f8cff; --accent2: #34c98e;
+    --danger: #e05c5c; --warn: #e0a85c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--panel); }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: .3px; }
+  header .sub { color: var(--muted); font-size: 12.5px; }
+  header .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 480px); gap: 16px; padding: 16px 22px 40px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+  .panel > h2 {
+    margin: 0; padding: 10px 14px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px;
+    color: var(--accent); background: var(--panel2); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel > h2 .hint { color: var(--muted); text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: normal; }
+  .panel .body { padding: 14px; }
+  label { display: block; margin: 10px 0 4px; font-size: 12.5px; color: var(--muted); }
+  label:first-child { margin-top: 0; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font: inherit; outline: none;
+  }
+  input[type=file] { width: 100%; font-size: 13px; }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+  textarea.small { min-height: 48px; font-size: 13px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 14px; }
+  .help { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .checks label, .inline-check {
+    display: flex; align-items: center; gap: 6px; margin: 0;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; color: var(--text); font-size: 13px; cursor: pointer;
+  }
+  .checks input, .inline-check input { accent-color: var(--accent); }
+  .example-item { border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); padding: 10px 12px; margin-bottom: 10px; }
+  .example-item .ex-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; }
+  .example-item label { margin-top: 6px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    border-radius: 7px; padding: 7px 13px; cursor: pointer; font: inherit; font-size: 13px;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #08111f; font-weight: 600; }
+  .btn.danger-ghost { color: var(--danger); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .img-item {
+    display: grid; grid-template-columns: 84px 1fr 50px; gap: 10px; align-items: center;
+    border: 1px solid var(--border); background: var(--panel2); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+  }
+  .img-item img { width: 84px; height: 64px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border); background: #000; }
+  .img-item input { font-size: 12.5px; margin-top: 4px; }
+  aside { position: sticky; top: 12px; align-self: start; min-width: 0; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tab { border: 1px solid var(--border); background: var(--panel); color: var(--muted); border-radius: 7px; padding: 6px 12px; cursor: pointer; font-size: 12.5px; }
+  .tab.active { background: var(--accent); color: #08111f; font-weight: 600; border-color: var(--accent); }
+  pre.preview {
+    background: #0a0d11; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin: 0 0 12px;
+    max-height: 46vh; overflow: auto; font: 12px/1.55 Consolas, "Cascadia Mono", monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  #log {
+    background: #0a0d11; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    max-height: 170px; overflow: auto; font: 12px/1.6 Consolas, monospace; color: var(--muted);
+  }
+  #log .ok { color: var(--accent2); } #log .err { color: var(--danger); } #log .warn { color: var(--warn); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>IEEEXtreme Problem Builder</h1>
+  <span class="sub">creates <code>problems/<id>/</code> with STATEMENT.md · PROBLEM.md · README.md · config.yaml · assets/</span>
+  <span class="spacer"></span>
+  <span class="sub" id="apiStatus"></span>
+</header>
+
+<main>
+  <!-- ================= FORM ================= -->
+  <section>
+
+    <div class="panel">
+      <h2>Identity</h2>
+      <div class="body">
+        <div class="grid3">
+          <div>
+            <label for="pId">Problem ID (folder name) *
+              <input id="pId" type="text" placeholder="e.g. grid-network-xt2026" autocomplete="off">
+              <div class="help" id="pIdHelp">letters, numbers, dashes only</div>
+            </label>
+          </div>
+          <div>
+            <label for="pTitle">Problem title
+              <input id="pTitle" type="text" placeholder="e.g. Network Redundancy">
+            </label>
+          </div>
+          <div>
+            <label for="pSource">Source / contest / URL
+              <input id="pSource" type="text" placeholder="e.g. IEEEXtreme 19.0 Problem 3">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Statement</h2>
+      <div class="body">
+        <label for="pDesc">Problem description *
+          <textarea id="pDesc" rows="7" placeholder="Paste the full problem narrative here (markdown supported): background story, the task, what must be computed/minimized/maximized..."></textarea>
+        </label>
+        <div class="grid2">
+          <div>
+            <label for="pInputSpec">Input specification
+              <textarea id="pInputSpec" rows="5" placeholder="Format of the input: first line contains ... next N lines contain ... units, meanings, ranges per variable..."></textarea>
+            </label>
+          </div>
+          <div>
+            <label for="pOutputSpec">Output specification
+              <textarea id="pOutputSpec" rows="5" placeholder="What to print: one number? K lines? separators, rounding, trailing newline..."></textarea>
+            </label>
+          </div>
+        </div>
+        <label for="pNotes">Extra notes from the statement (judging notes, clarifications released with the problem, ...)
+          <textarea id="pNotes" class="small" placeholder="Anything else the statement itself says, verbatim or paraphrased"></textarea>
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Examples</h2>
+      <div class="body">
+        <div id="examplesList"></div>
+        <button class="btn" id="addExample" type="button">+ Add example</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Images / assets</h2>
+      <div class="body">
+        <label for="fileInput">Attach files (copied into <code>assets/</code> and referenced from STATEMENT.md)</label>
+        <input type="file" id="fileInput" multiple accept="image/*,.pdf,.txt,.zip,.json,.dat,.in,.out" autocomplete="off">
+        <div class="help">Images get inline previews and are embedded in the statement; pdf/data files are accepted and listed as assets.</div>
+        <div id="imagesList" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Constraints & limits</h2>
+      <div class="body">
+        <div class="grid3">
+          <div>
+            <label for="pTime">Time limit (seconds)
+              <input type="number" id="pTime" step="0.1" min="0" placeholder="e.g. 1.0 (empty = unknown)">
+            </label>
+          </div>
+          <div>
+            <label for="pMemory">Memory limit (MB)
+              <input type="number" id="pMemory" step="1" min="0" placeholder="e.g. 256 (empty = unknown)">
+            </label>
+          </div>
+          <div>
+            <label for="pNumTests">Test cases per run
+              <input id="pNumTests" type="text" placeholder="e.g. single test — or 'first line T = number of cases'">
+            </label>
+          </div>
+        </div>
+        <label for="pConstraints">Constraints (one per line, verbatim)
+          <textarea id="pConstraints" rows="4" placeholder="1 &le; N &le; 100000&#10;0 &le; a[i] &le; 10^9&#10;sum of N over all test cases &le; 10^6"></textarea>
+        </label>
+        <label for="pOutputReq">Output requirements (multiple valid answers? tolerance? exact match?)
+          <textarea id="pOutputReq" class="small" placeholder="e.g. exact text match; or abs/rel error &le; 1e-6; any ordering of output set accepted"></textarea>
+        </label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Solution requirements</h2>
+      <div class="body">
+        <div class="grid2">
+          <div>
+            <label>Number of candidate solutions (N)
+              <input type="number" id="pSolutions" value="2" min="1" max="10">
+            </label>
+          </div>
+          <div>
+            <label>Solution goal
+              <select id="pGoal">
+                <option value="recommend">recommend (agent picks)</option>
+                <option value="simplest">simplest provably-correct approach</option>
+                <option value="asymptotic">best asymptotic complexity</option>
+                <option value="speed">practical runtime speed</option>
+                <option value="memory">memory efficiency</option>
+                <option value="tradeoffs">compare trade-offs</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <label>Languages allowed / preferred</label>
+        <div class="checks" id="langChecks">
+          <label><input type="checkbox" name="lang" value="c"> C</label>
+          <label><input type="checkbox" name="lang" value="cpp" checked> C++</label>
+          <label><input type="checkbox" name="lang" value="java" checked> Java</label>
+          <label><input type="checkbox" name="lang" value="rust"> Rust</label>
+          <label><input type="checkbox" name="lang" value="go"> Go</label>
+          <label><input type="checkbox" id="langRequired" title="the judge restricts the language"> judge restricts language</label>
+        </div>
+        <div style="margin-top:10px">
+          <span class="inline-check"><input type="checkbox" id="divAlg" checked> distinct algorithms where meaningful</span>
+          <span class="inline-check"><input type="checkbox" id="divLang" checked> prefer language diversity</span>
+        </div>
+        <label for="pSpecial">Special restrictions / requirements
+          <textarea id="pSpecial" class="small" placeholder="Forbidden libraries; stack size; recursion limits; required Java class name; single source file only..."></textarea>
+        </label>
+        <label for="pAgentNotes">Hints for the agent (optional — goes to PROBLEM.md, not the statement)
+          <textarea id="pAgentNotes" class="small" placeholder="Suspected traps, brute-force feasibility for small N, preferred approach to try first..."></textarea>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RIGHT: preview + actions ================= -->
+  <aside>
+    <div class="tabs">
+      <div class="tab active" data-tab="STATEMENT.md">STATEMENT.md</div>
+      <div class="tab" data-tab="PROBLEM.md">PROBLEM.md</div>
+      <div class="tab" data-tab="README.md">README.md</div>
+      <div class="tab" data-tab="config.yaml">config.yaml</div>
+      <div class="tab" data-tab="PROMPT">kickoff prompt</div>
+    </div>
+    <pre class="preview" id="preview">—</pre>
+    <div class="actions" style="display:flex;gap:10px;margin-bottom:10px">
+      <button class="btn primary" id="btnGenerate" type="button">&#128230; Create in /problems</button>
+      <button class="btn" id="btnDownload" type="button">&#11015; Download .zip</button>
+    </div>
+    <div class="help" style="margin-bottom:8px">
+      <b>Create in /problems</b>: Chrome/Edge — pick this workspace folder (<code>IEE XTREAM</code>) as the target root; <code>problems</code> directly also works. Firefox/Safari has no direct-write: use the <b>.zip</b> button and extract into <code>problems/</code>.
+    </div>
+    <div id="log"></div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+
+/* ============================================================
+   state
+============================================================ */
+const pickedFiles = [];   // [{file: File, note: string}]
+const activePreview = { tab: "STATEMENT.md" };
+let workspaceLocked = false;
+
+const $ = (id) => document.getElementById(id);
+const FENCE = "```";
+
+
+/* ============================================================
+   API support banner
+============================================================ */
+const supportsFSA = "showDirectoryPicker" in window;
+$("apiStatus").textContent = supportsFSA
+  ? "direct-write: available"
+  : "direct-write: unavailable in this browser — use the .zip button";
+if (!supportsFSA) {
+  const b = $("btnGenerate");
+  b.disabled = true;
+  b.title = "Your browser does not support the File System Access API. Use the .zip button.";
+}
+
+/* ============================================================
+   dynamic examples
+============================================================ */
+function addExample(data) {
+  const d = data || { input: "", output: "", expl: "" };
+  const wrap = document.createElement("div");
+  wrap.className = "example-item";
+  wrap.innerHTML =
+    '<div class="ex-head"><span>Example #</span>' +
+    '<button class="btn danger-ghost" type="button" title="remove example">&times;</button></div>' +
+    '<label>Input<textarea class="small ex-input"></textarea></label>' +
+    '<label>Expected output<textarea class="small ex-output"></textarea></label>' +
+    '<label>Explanation / extra note (optional)<textarea class="small ex-expl" rows="2"></textarea></label>';
+  wrap.querySelector(".ex-input").value = d.input;
+  wrap.querySelector(".ex-output").value = d.output;
+  wrap.querySelector(".ex-expl").value = d.expl;
+  wrap.querySelector(".danger-ghost").addEventListener("click", () => {
+    wrap.remove(); renumberExamples(); refreshPreview();
+  });
+  wrap.querySelectorAll("textarea").forEach(t => t.addEventListener("input", refreshPreview));
+  $("examplesList").appendChild(wrap);
+  renumberExamples();
+  return wrap;
+}
+function renumberExamples() {
+  [...$("examplesList").children].forEach((el, i) => {
+    el.querySelector(".ex-head span").textContent = "Example #" + (i + 1);
+  });
+}
+$("addExample").addEventListener("click", () => addExample());
+
+/* ============================================================
+   dynamic files
+============================================================ */
+$("fileInput").addEventListener("change", (e) => {
+  for (const f of e.target.files) {
+    if (pickedFiles.some(p => p.file === f)) continue;
+    const note = window.prompt(
+      `Describe "${f.name}" for STATEMENT.md (what it shows / contains). Leave empty if obvious from name:`, "");
+    pickedFiles.push({ file: f, note: note || "" });
+  }
+  e.target.value = "";
+  renderImages();
+  refreshPreview();
+});
+function renderImages() {
+  const list = $("imagesList");
+  list.innerHTML = "";
+  pickedFiles.forEach((p, i) => {
+    const isImg = p.file.type.startsWith("image/");
+    const item = document.createElement("div");
+    item.className = "img-item";
+    item.innerHTML =
+      (isImg ? '<img class="thumb" alt="">' : '<div style="text-align:center;font-size:26px">&#128196;</div>') +
+      '<div style="min-width:0">' +
+      '<div class="img-name" style="font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>' +
+      `<input style="width:100%" placeholder="description used in STATEMENT.md">` +
+      '</div><button class="btn danger-ghost" type="button">&times;</button>';
+    item.querySelector(".img-name").textContent = p.file.name + " — " + fmtSize(p.file.size);
+    if (isImg) item.querySelector(".thumb").src = URL.createObjectURL(p.file);
+    item.querySelector("input").value = p.note;
+    item.querySelector("input").addEventListener("input", e => {
+      p.note = e.target.value; refreshPreview();
+    });
+    item.querySelector(".danger-ghost").addEventListener("click", () => {
+      pickedFiles.splice(i, 1); renderImages(); refreshPreview();
+    });
+    list.appendChild(item);
+  });
+}
+function fmtSize(n) {
+  return n < 1024 ? n + " B"
+       : n < 1024*1024 ? (n/1024).toFixed(1) + " KB"
+       : (n/1024/1024).toFixed(1) + " MB";
+}
+
+/* ============================================================
+   read form values
+============================================================ */
+function val(id) { return $(id).value.trim(); }
+function readExamples() {
+  return [...$("examplesList").children].map(el => ({
+    input:  el.querySelector(".ex-input").value.replace(/\r\n/g, "\n").trimEnd(),
+    output: el.querySelector(".ex-output").value.replace(/\r\n/g, "\n").trimEnd(),
+    expl:   el.querySelector(".ex-expl").value.trim(),
+  })).filter(x => x.input !== "" || x.output !== "");
+}
+function readLangs() {
+  return [...document.querySelectorAll('input[name="lang"]:checked')].map(x => x.value);
+}
+const defLangs = () => readLangs().length ? readLangs().join(", ") : "[[none selected]]";
+
+/* ============================================================
+   asset names
+============================================================ */
+function sanitizeName(name) {
+  const dot = name.lastIndexOf(".");
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  const ext  = dot > 0 ? name.slice(dot) : "";
+  const clean = base.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "file";
+  return clean + ext.toLowerCase();
+}
+function assetNames() {
+  const used = new Set();
+  return pickedFiles.map(p => {
+    const n = sanitizeName(p.file.name);
+    let final = n, k = 2;
+    while (used.has(final.toLowerCase())) {
+      const dot = n.lastIndexOf(".");
+      final = (dot > 0 ? n.slice(0, dot) : n) + "-" + k + (dot > 0 ? n.slice(dot) : "");
+      k++;
+    }
+    used.add(final.toLowerCase());
+    return "assets/" + final;
+  });
+}
+
+/* ============================================================
+   unresolved / intake
+============================================================ */
+function unresolvedList() {
+  const out = [];
+  if (!val("pTitle"))       out.push("Problem title missing.");
+  if (!val("pDesc"))        out.push("Problem description missing.");
+  if (!val("pInputSpec"))   out.push("Input specification missing.");
+  if (!val("pOutputSpec"))  out.push("Output specification missing.");
+  if (!val("pTime"))        out.push("Time limit not stated — ask the user (docs/INTAKE.md Q3).");
+  if (!val("pMemory"))      out.push("Memory limit not stated — ask the user (docs/INTAKE.md Q4).");
+  if (!val("pNumTests"))    out.push("Multi-test format not stated — ask the user (docs/INTAKE.md Q12).");
+  if (!val("pConstraints")) out.push("Numeric constraint ranges missing — ask the user (docs/INTAKE.md Q6).");
+  if (!val("pOutputReq"))   out.push("Output matching rules unclear — ask the user (docs/INTAKE.md Q7).");
+  if (!readLangs().length)  out.push("No target language selected — ask the user (docs/INTAKE.md Q2).");
+  if (!val("pSource"))      out.push("Contest/problem source not given (optional).");
+  if (!pickedFiles.length)  out.push("No assets supplied (may be fine for a text-only problem).");
+  return out;
+}
+
+/* ============================================================
+   document builders
+============================================================ */
+const bullets = (text) => text.split("\n").map(s => s.trim()).filter(Boolean)
+  .map(s => "- " + s).join("\n");
+
+function buildStatement() {
+  const exs = readExamples();
+  const names = assetNames();
+  const L = [];
+  const title = val("pTitle") || val("pId") || "Untitled problem";
+  const id = val("pId");
+
+  L.push("# " + title);
+  L.push("");
+  L.push("> **Status:** RECEIVED \u2192 INTAKE_REQUIRED");
+  L.push("> **Problem ID:** `" + id + "`");
+  if (val("pSource")) L.push("> **Source:** " + val("pSource"));
+  L.push("> **Generated:** " + new Date().toISOString().slice(0, 19) + "Z by `problem-builder.html`.");
+  L.push("> This file is the immutable problem record — clarify via intake, never rewrite the statement.");
+  L.push("");
+
+  L.push("## 1. Problem description");
+  L.push("");
+  L.push(val("pDesc") || "[[TODO: description missing —reattached in intake]]");
+  L.push("");
+
+  L.push("## 2. Input specification");
+  L.push("");
+  L.push(val("pInputSpec") || "[[UNKNOWN — clarify during intake (docs/INTAKE.md)]]");
+  L.push("");
+
+  L.push("## 3. Output specification");
+  L.push("");
+  L.push(val("pOutputSpec") || "[[UNKNOWN — clarify during intake (docs/INTAKE.md)]]");
+  if (val("pOutputReq")) {
+    L.push("");
+    L.push("**Matching rules:**");
+    L.push("");
+    L.push(bullets(val("pOutputReq")));
+  }
+  L.push("");
+
+  L.push("## 4. Test case structure");
+  L.push("");
+  L.push(val("pNumTests")
+    ? val("pNumTests")
+    : "[[UNKNOWN — single test case per run, or first line T = number of cases? Confirm on intake.]]");
+  L.push("");
+
+  L.push("## 5. Constraints");
+  L.push("");
+  L.push("| resource | value |");
+  L.push("|---|---|");
+  L.push("| time limit | " + (val("pTime") ? val("pTime") + " s" : "[[UNKNOWN — ask user]]") + " |");
+  L.push("| memory limit | " + (val("pMemory") ? val("pMemory") + " MB" : "[[UNKNOWN — ask user]]") + " |");
+  L.push("");
+  if (val("pConstraints")) {
+    L.push("**Numeric constraints (verbatim):**");
+    L.push("");
+    L.push(FENCE);
+    L.push(val("pConstraints"));
+    L.push(FENCE);
+    L.push("");
+  } else {
+    L.push("**Numeric constraints:** [[UNKNOWN — confirm ranges on intake]]");
+    L.push("");
+  }
+
+  L.push("## 6. Examples");
+  L.push("");
+  if (exs.length) {
+    exs.forEach((e, i) => {
+      L.push("### Example " + (i + 1));
+      L.push("");
+      L.push("**Input**");
+      L.push(FENCE);
+      L.push(e.input);
+      L.push(FENCE);
+      L.push("");
+      L.push("**Expected output**");
+      L.push(FENCE);
+      L.push(e.output);
+      L.push(FENCE);
+      if (e.expl) { L.push(""); L.push("**Explanation:** " + e.expl); }
+      L.push("");
+    });
+  } else {
+    L.push("[[TODO: no examples provided — the agent must confirm at least one sample with the user during intake]]");
+    L.push("");
+  }
+
+  L.push("## 7. Assets");
+  L.push("");
+  if (pickedFiles.length) {
+    L.push("| file | description |");
+    L.push("|---|---|");
+    pickedFiles.forEach((p, i) =>
+      L.push("| " + names[i] + " | " + (p.note || p.file.name).replace(/\|/g, "\\|") + " |"));
+    L.push("");
+    pickedFiles.forEach((p, i) => {
+      if (p.file.type.startsWith("image/")) {
+        L.push("![image " + (i + 1) + ": " + (p.note || p.file.name).replace(/[\]\[]/g, "") + "](" + names[i] + ")");
+      }
+    });
+    if (pickedFiles.some(p => p.file.type.startsWith("image/"))) L.push("");
+  } else {
+    L.push("None.");
+    L.push("");
+  }
+
+  L.push("## 8. Requirements for this problem");
+  L.push("");
+  L.push("- **Requested candidate solutions (N):** " + (parseInt(val("pSolutions"), 10) || 2));
+  L.push("- **Languages:** " + defLangs() +
+          ($("langRequired").checked ? " (**restricted by the judge**)" : ""));
+  L.push("- **Distinct algorithms per candidate required where meaningful:** " + ($("divAlg").checked ? "yes" : "no"));
+  L.push("- **Prefer language diversity across candidates:** " + ($("divLang").checked ? "yes" : "no"));
+  L.push("- **Solution goal:** " + $("pGoal").selectedOptions[0].textContent);
+  if (val("pSpecial")) {
+    L.push("- **Special restrictions:**");
+    L.push("");
+    L.push(bullets(val("pSpecial")));
+  }
+  L.push("");
+
+  if (val("pNotes")) { L.push("## 9. Statement notes"); L.push(""); L.push(val("pNotes")); L.push(""); }
+
+  L.push("## Intake checklist before implementation");
+  L.push("");
+  const un = unresolvedList();
+  if (un.length) L.push(un.map(u => "- [UNKNOWN] " + u).join("\n"));
+  else L.push("- All mandatory facts present — still confirm judge/compiler details verbally per docs/INTAKE.md Q5, Q10.");
+  L.push("");
+  L.push("> Workflow: repo-root `AGENTS.md` Phases 0-7 must be followed. Record intake answers in `PROBLEM.md` and `config.yaml` **before** any code.");
+  return L.join("\n");
+}
+
+function buildProblemMd() {
+  const exs = readExamples();
+  const L = [];
+  const id = val("pId");
+  L.push("# Problem: `" + id + "`" + (val("pTitle") ? " — " + val("pTitle") : ""));
+  L.push("");
+  L.push("> Created " + new Date().toISOString().slice(0, 19) + "Z by problem-builder.html.");
+  L.push("> Pipeline status: RECEIVED \u2192 INTAKE_REQUIRED. Do not code until intake is recorded here.");
+  L.push("");
+
+  L.push("## Extracted facts");
+  L.push("");
+  L.push("| fact | value | provenance |");
+  L.push("|---|---|---|");
+  const row = (k, v, prov) => L.push("| " + k + " | " + v + " | " + prov + " |");
+  row("Title", val("pTitle") || "[[missing]]", val("pTitle") ? "STATEMENT_EXPLICIT" : "UNKNOWN");
+  row("Description length", val("pDesc").length + " chars — see STATEMENT.md", "STATEMENT_EXPLICIT");
+  row("Examples", String(exs.length) + (exs.length ? " (inputs/outputs in STATEMENT.md §6)" : ""), "STATEMENT_EXPLICIT");
+  row("Assets", String(pickedFiles.length) + (pickedFiles.length ? " — see STATEMENT.md §7" : ""), "STATEMENT_EXPLICIT");
+  row("Time limit", val("pTime") ? val("pTime") + " s" : "[[unknown]]", val("pTime") ? "STATEMENT_EXPLICIT" : "UNKNOWN");
+  row("Memory limit", val("pMemory") ? val("pMemory") + " MB" : "[[unknown]]", val("pMemory") ? "STATEMENT_EXPLICIT" : "UNKNOWN");
+  row("Numeric constraints", val("pConstraints") ? "in STATEMENT.md §5" : "[[unknown]]", val("pConstraints") ? "STATEMENT_EXPLICIT" : "UNKNOWN");
+  row("Multi-test format", val("pNumTests") || "[[unknown]]", val("pNumTests") ? "STATEMENT_EXPLICIT" : "UNKNOWN");
+  row("Output matching rules", val("pOutputReq") || "[[assumed exact match — confirm]]", val("pOutputReq") ? "STATEMENT_EXPLICIT" : "UNKNOWN");
+  row("Source / contest", val("pSource") || "[[none given]]", val("pSource") ? "STATEMENT_EXPLICIT" : "UNKNOWN");
+  row("Requested solutions (N)", String(parseInt(val("pSolutions"), 10) || 2), "USER_CONFIRMED");
+  row("Languages", realDefLangs(), readLangs().length ? "USER_CONFIRMED" : "UNKNOWN");
+  row("Judge-restricted language", $("langRequired").checked ? "yes" : "no", "USER_CONFIRMED");
+  row("Distinct algorithms", $("divAlg").checked ? "required" : "not required", "USER_CONFIRMED");
+  row("Language diversity", $("divLang").checked ? "preferred" : "not required", "USER_CONFIRMED");
+  row("Solution goal", $("pGoal").selectedOptions[0].textContent, "USER_CONFIRMED");
+  L.push("");
+  function realDefLangs() { return readLangs().length ? readLangs().join(", ") : "[[none chosen]]"; }
+
+  if (val("pSpecial")) {
+    L.push("## Special restrictions");
+    L.push("");
+    L.push(bullets(val("pSpecial")));
+    L.push("");
+  }
+  if (val("pAgentNotes")) {
+    L.push("## User hints (not part of the statement)");
+    L.push("");
+    L.push(val("pAgentNotes"));
+    L.push("");
+  }
+
+  L.push("## Pending intake questions");
+  L.push("");
+  const un = unresolvedList();
+  if (un.length) L.push(un.map(u => "- " + u).join("\n"));
+  else L.push("- Nothing obviously missing; still run docs/INTAKE.md Q5/Q10/Q11 (compiler versions, environment, budget) verbally.");
+  L.push("");
+  L.push("## Next steps (mandated by AGENTS.md)");
+  L.push("");
+  L.push("1. Read `AGENTS.md` (repo root) and all files in this directory plus `assets/`.");
+  L.push("2. Ask the user the pending questions above in ONE compact interaction per `docs/INTAKE.md`.");
+  L.push("3. Write confirmed answers here (provenance USER_CONFIRMED) and finalize `config.yaml`.");
+  L.push("4. Phase 1: independent algorithm proposals (up to the budget), reviewer challenge, pick candidates.");
+  L.push("5. Phase 2: create `solution1/` .. `solutionN/` (N from config) with SOLUTION.md, manifest.json, Dockerfile.");
+  L.push("6. Phases 3-7: build/run in restricted Docker, validate, benchmark, iterate within budget, final gate.");
+  L.push("");
+  L.push("Reminder: `STATEMENT.md` is immutable; local PASS \u2260 official acceptance; never adjust expected outputs to make a candidate pass.");
+  return L.join("\n");
+}
+
+function buildReadme() {
+  const L = [];
+  const id = val("pId");
+  L.push("# `" + id + "`" + (val("pTitle") ? " — " + val("pTitle") : ""));
+  L.push("");
+  L.push(FENCE);
+  L.push("Status vocabulary: NOT_RUN / PASS / FAIL / BLOCKED / UNKNOWN / NOT_READY / READY_FOR_SUBMISSION");
+  L.push("Current status:  RECEIVED (created " + new Date().toISOString().slice(0, 10) + " by problem-builder.html)");
+  L.push("Next step:       intake — read docs/INTAKE.md (repo root) and complete PROBLEM.md");
+  L.push(FENCE);
+  L.push("");
+  L.push("## Folder contents");
+  L.push("");
+  L.push(FENCE);
+  L.push("STATEMENT.md    faithful, immutable copy of the problem statement (+ examples, assets, limits)");
+  L.push("PROBLEM.md      extracted facts with provenance + pending intake questions");
+  L.push("config.yaml     languages, solution count, limits, budgets, testing/security flags");
+  L.push(pickedFiles.length
+    ? "assets/         " + pickedFiles.length + " file(s) referenced from STATEMENT.md"
+    : "assets/         (empty)");
+  L.push("tests/          samples/, edge_cases/, generated/, regressions/   (agent fills)");
+  L.push("reports/        validation / benchmark / final reports");
+  L.push("artifacts/      failures, minimized counterexamples, run logs");
+  L.push("solution1..N    created by the agent after intake (N = " + (parseInt(val("pSolutions"), 10) || 2) + ")");
+  L.push(FENCE);
+  L.push("");
+  L.push("## How to open");
+  L.push("");
+  L.push("1. Open the repo root in OpenCode.");
+  L.push("2. Prompt: \u201CStart the problem workflow for `problems/" + id + "`. Read AGENTS.md and all problem files, inspect assets, ask me the intake questions in docs/INTAKE.md in one compact interaction, and wait for my answers. Do not code yet.\u201D");
+  L.push("3. Answer the intake, then ask it to proceed with generation/validation per AGENTS.md.");
+  L.push("");
+  if (val("pDesc")) {
+    L.push("## One-line summary");
+    L.push("");
+    L.push("> " + (val("pDesc").split("\n").find(l => l.trim()) || val("pTitle") || ""));
+    L.push("");
+  }
+  L.push("Editing `STATEMENT.md` is forbidden — clarifications belong in `PROBLEM.md`.");
+  return L.join("\n");
+}
+
+function buildConfigYaml() {
+  const langs = readLangs();
+  const nOr = (v, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : d; };
+  const timeNum = val("pTime") ? Number(val("pTime")) : null;
+  const memNum = val("pMemory") ? Number(val("pMemory")) : null;
+  const idVal = val("pId").replace(/\\/g, "").replace(/"/g, "");
+  return [
+    `problem:`,
+    `  id: "${idVal}"`,
+    `  statement_file: "STATEMENT.md"`,
+    `  assets_dir: "assets"`,
+    `  generated_by: "problem-builder.html"`,
+    `  created_utc: "${new Date().toISOString().slice(0, 19)}Z"`,
+    ``,
+    `solutions:`,
+    `  count: ${nOr(val("pSolutions"), 2)}`,
+    `  languages: [${langs.length ? langs.map(l => '"' + l + '"').join(", ") : '"cpp"'}]            # [[INTAKE: confirm]]`,
+    `  prefer_distinct_algorithms: ${$("divAlg").checked}`,
+    `  prefer_language_diversity: ${$("divLang").checked}`,
+    `  language_restricted_by_judge: ${$("langRequired").checked}`,
+    `  goal: "${$("pGoal").value}"`,
+    ``,
+    `limits:`,
+    `  time_limit_seconds: ${timeNum === null ? "null     # [[INTAKE: ask user]]" : timeNum}`,
+    `  memory_limit_mb: ${memNum === null ? "null     # [[INTAKE: ask user]]" : memNum}`,
+    `  wall_clock_timeout_seconds: 10   # local default; align with the official limit after intake`,
+    `  cpu_limit: 1`,
+    `  pids_limit: 128`,
+    `  max_output_bytes: 1048576`,
+    ``,
+    `budgets:                             # repo defaults; user may override at intake (Q11)`,
+    `  max_initial_proposals_per_slot: 2`,
+    `  max_repair_rounds_per_candidate: 6`,
+    `  max_provider_retries: 3`,
+    `  total_model_calls: 30`,
+    `  total_wall_clock_minutes: 20`,
+    `  max_generated_tests: 1000`,
+    `  stress_test_seconds: 10`,
+    ``,
+    `testing:`,
+    `  run_samples: true`,
+    `  run_edge_cases: true`,
+    `  run_adversarial_cases: true`,
+    `  run_randomized_tests: true`,
+    `  run_differential_tests: true`,
+    `  random_seed: 20261020`,
+    `  require_reference_oracle_for_differential_pass: true`,
+    ``,
+    `security:`,
+    `  network_enabled: false`,
+    `  run_as_non_root: true`,
+    `  read_only_rootfs: true`,
+    `  mount_docker_socket: false`,
+    `  pass_secrets_to_candidates: false`,
+    ``,
+    `reporting:`,
+    `  formats: ["markdown", "json"]`,
+  ].join("\n");
+}
+
+function buildPrompt() {
+  const id = val("pId") || "problems/<problem-id>";
+  return [
+`Start the problem workflow for \`problems/${id}\`.`,
+`Read AGENTS.md, every file in the problem folder and its assets/, then extract`,
+`what is already known (STATEMENT.md, PROBLEM.md, config.yaml). Ask me the`,
+`remaining intake questions from docs/INTAKE.md in ONE compact interaction`,
+`(solution count, languages, time/memory limits, input scale, output`,
+`requirements, environment, budgets, special constraints) and WAIT for my`,
+`answers before writing any code.`,
+``,
+`After confirmation:`,
+`- create solution1..${parseInt(val("pSolutions"), 10) || 2} with genuinely different algorithms where meaningful;`,
+`- use languages ${readLangs().join("/") || "(per intake answers)"};`,
+`- create the problem-level Dockerfile plus one Dockerfile per solution;`,
+`- run samples, edge cases, adversarial cases, reproducible random tests,`,
+`  differential tests (trusted oracle only), regressions and stress tests inside`,
+`  bounded budgets;`,
+`- keep candidates immutable, preserve failures in artifacts/, write evidence-based`,
+`  reports with explicit readiness statuses;`,
+`- never claim official judge acceptance without a real judge result.`,
+``,
+`Before intake: do NOT write solution code.`,
+  ].join("\n");
+}
+
+/* ============================================================
+   preview
+============================================================ */
+const builders = [null, null, null, null, null];
+function refreshPreview() {
+  const t = activePreview.tab;
+  $("preview").textContent =
+       t === "STATEMENT.md" ? buildStatement()
+     : t === "PROBLEM.md"   ? buildProblemMd()
+     : t === "README.md"    ? buildReadme()
+     : t === "config.yaml"  ? buildConfigYaml()
+     : buildPrompt();
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  t.classList.add("active");
+  activePreview.tab = t.dataset.tab;
+  refreshPreview();
+}));
+document.querySelectorAll("input, textarea, select").forEach(el => {
+  el.addEventListener("input", refreshPreview);
+});
+
+/* ============================================================
+   fs helpers
+============================================================ */
+async function ensureDir(root, parts) {
+  let h = root;
+  for (const p of parts) h = await h.getDirectoryHandle(p, { create: true });
+  return h;
+}
+async function writeTextOrBlob(dir, name, content) {
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  await w.write(content);
+  await w.close();
+}
+async function pickWorkspace() {
+  const root = await window.showDirectoryPicker({ mode: "readwrite" });
+  if (root.name.toLowerCase() === "problems") return { problems: root, via: "problems/ (picked directly)" };
+  const problems = await root.getDirectoryHandle("problems", { create: true });
+  return { problems, via: root.name + "/problems/" };
+}
+
+function logLine(cls, msg) {
+  const el = document.createElement("div");
+  if (cls) el.className = cls;
+  el.textContent = msg;
+  $("log").appendChild(el);
+  $("log").scrollTop = 1e9;
+}
+
+/* ============================================================
+   validation + generate
+============================================================ */
+function validateForm() {
+  const errs = [];
+  let id = val("pId");
+  if (!id) errs.push("Problem ID is required.");
+  const clean = id.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+  if (!clean) errs.push('Problem ID had no usable characters (letters/numbers/dashes).');
+  if (!val("pDesc")) errs.push("Problem description is empty — STATEMENT.md would be empty.");
+  return { errs, id: clean };
+}
+
+$("btnGenerate").addEventListener("click", async () => {
+  $("log").innerHTML = "";
+  const { errs, id } = validateForm();
+  if (errs.length) { errs.forEach(e => logLine("err", "\u2717 " + e)); return; }
+  try {
+    logLine("", "requesting folder access… (pick the repo root 'IEE XTREAM' or its 'problems' folder)");
+    const { problems, via } = await pickWorkspace();
+    logLine("ok", "target resolved via " + via);
+
+    let existing = null;
+    try { existing = await problems.getDirectoryHandle(id, { create: false }); } catch {}
+    if (existing) {
+      const ok = window.confirm(
+        `problems/${id} already exists.\nOverwrite the generated files (STATEMENT/PROBLEM/README/config)?\nExisting solutions/, artifacts/ etc. are kept.`);
+      if (!ok) { logLine("err", "cancelled by user."); return; }
+      logLine("warn", "overwriting generated files in existing folder");
+    }
+
+    const dir = await problems.getDirectoryHandle(id, { create: true });
+    logLine("ok", "problems/" + id + "/ ready");
+
+    for (const sub of ["assets", "tests/samples", "tests/edge_cases", "tests/generated",
+                       "tests/regressions", "reports", "artifacts"]) {
+      await ensureDir(dir, sub.split("/"));
+    }
+    logLine("ok", "folder skeleton created (assets, tests/*, reports, artifacts)");
+
+    await writeTextOrBlob(dir, "STATEMENT.md", buildStatement());
+    await writeTextOrBlob(dir, "PROBLEM.md", buildProblemMd());
+    await writeTextOrBlob(dir, "README.md", buildReadme());
+    await writeTextOrBlob(dir, "config.yaml", buildConfigYaml());
+    logLine("ok", "STATEMENT.md, PROBLEM.md, README.md, config.yaml written");
+
+    if (pickedFiles.length) {
+      const names = assetNames();
+      const assets = await dir.getDirectoryHandle("assets", { create: true });
+      for (let i = 0; i < pickedFiles.length; i++) {
+        const finalName = names[i].replace(/^assets\//, "");
+        await writeTextOrBlob(assets, finalName, pickedFiles[i].file);
+        logLine("ok", "assets/" + finalName + " (" + fmtSize(pickedFiles[i].file.size) + ")");
+      }
+    } else {
+      logLine("", "no assets to copy");
+    }
+
+    logLine("ok", "\u2714 done — start OpenCode in the repo and give it the kickoff prompt (PROMPT tab) for problems/" + id);
+  } catch (err) {
+    logLine("err", "\u2717 " + (err && err.message ? err.message : String(err)));
+  }
+});
+
+$("btnDownload").addEventListener("click", async () => {
+  $("log").innerHTML = "";
+  const { errs, id } = validateForm();
+  if (errs.length) { errs.forEach(e => logLine("err", "\u2717 " + e)); return; }
+  logLine("", "building zip…");
+  try {
+    for (const p of pickedFiles) await p.file.arrayBuffer(); // warm readahead
+    const blob = await buildZipFiles(id);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "problem-" + id + ".zip";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    logLine("ok", "\u2714 problem-" + id + ".zip downloaded — extract into the repo's problems/ folder.");
+  } catch (err) {
+    logLine("err", "\u2717 " + (err && err.message ? err.message : String(err)));
+  }
+});
+
+async function buildZipFiles() {
+  const id = val("pId").toLowerCase();
+  const files = [
+    { path: id + "/STATEMENT.md", text: buildStatement() },
+    { path: id + "/PROBLEM.md", text: buildProblemMd() },
+    { path: id + "/README.md", text: buildReadme() },
+    { path: id + "/config.yaml", text: buildConfigYaml() },
+    { path: id + "/assets/" },
+    { path: id + "/tests/" },
+    { path: id + "/tests/samples/" },
+    { path: id + "/tests/edge_cases/" },
+    { path: id + "/tests/generated/" },
+    { path: id + "/tests/regressions/" },
+    { path: id + "/reports/" },
+    { path: id + "/artifacts/" },
+  ];
+  for (const p of pickedFiles) {
+    files.push({ path: id + "/assets/" + sanitizeName(p.file.name), blob: p.file });
+  }
+  const out = [];
+  for (const f of files) {
+    const u8 = f.blob
+      ? new Uint8Array(await f.blob.arrayBuffer())
+      : (f.text !== undefined ? enc.encode(f.text) : new Uint8Array(0));
+    out.push({ path: f.path, u8 });
+  }
+  return zip(out);
+}
+
+/* ============================================================
+   minimal store-only zip writer (no deps)
+============================================================ */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+const zipEnc = new TextEncoder();
+const enc = { encode: (s) => zipEnc.encode(s) };
+function zip(files) {
+  const chunks = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+  const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+  for (const f of files) {
+    const name = enc.encode(f.path);
+    const crc = crc32(f.u8);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, f.u8.length, true); lh.setUint32(22, f.u8.length, true);
+    lh.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(lh.buffer), name, f.u8);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true);
+    ch.setUint16(4, 20, true); ch.setUint16(6, 20, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true);
+    ch.setUint32(16, crc, true);
+    ch.setUint32(20, f.u8.length, true); ch.setUint32(24, f.u8.length, true);
+    ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + f.u8.length;
+  }
+  let cdSize = 0; central.forEach(c => cdSize += c.length);
+  const eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true);
+  eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true);
+  eocd.setUint32(12, cdSize, true); eocd.setUint16(16, offset & 0xFFFF, true);
+  eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" });
+}
+
+/* ============================================================
+   init
+============================================================ */
+addExample();
+refreshPreview();
+</script>
+</body>
+</html>

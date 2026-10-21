@@ -1,0 +1,63 @@
+problem:
+  id: "replace-with-problem-id"
+  statement_file: "STATEMENT.md"
+  assets_dir: "assets"
+
+solutions:
+  count: 2
+  languages: ["cpp", "java"]
+  prefer_distinct_algorithms: true
+  prefer_language_diversity: true
+
+languages:
+  c:
+    standard: "C17"
+    image: "PINNED_C_IMAGE"
+  cpp:
+    standard: "C++17"
+    image: "PINNED_CPP_IMAGE"
+  java:
+    version: "PINNED_JDK_VERSION"
+    image: "PINNED_JAVA_IMAGE"
+  rust:
+    version: "PINNED_RUST_VERSION"
+    image: "PINNED_RUST_IMAGE"
+  go:
+    version: "PINNED_GO_VERSION"
+    image: "PINNED_GO_IMAGE"
+
+limits:
+  time_limit_seconds: null
+  memory_limit_mb: null
+  cpu_limit: 1
+  pids_limit: 128
+  wall_clock_timeout_seconds: 10
+  max_output_bytes: 1048576
+
+budgets:
+  max_initial_proposals_per_slot: 2
+  max_repair_rounds_per_candidate: 6
+  max_provider_retries: 3
+  total_model_calls: 30
+  total_wall_clock_minutes: 20
+  max_generated_tests: 1000
+  stress_test_seconds: 10
+
+testing:
+  run_samples: true
+  run_edge_cases: true
+  run_adversarial_cases: true
+  run_randomized_tests: true
+  run_differential_tests: true
+  random_seed: 20261020
+  require_reference_oracle_for_differential_pass: true
+
+security:
+  network_enabled: false
+  run_as_non_root: true
+  read_only_rootfs: true
+  mount_docker_socket: false
+  pass_secrets_to_candidates: false
+
+reporting:
+  formats: ["markdown", "json"]

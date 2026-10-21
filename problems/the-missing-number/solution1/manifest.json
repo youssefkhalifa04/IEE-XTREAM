@@ -1,0 +1,22 @@
+{
+  "candidate_id": "solution1",
+  "problem_id": "The Missing Number",
+  "language": "cpp",
+  "language_version": "C++17 / gcc 13.2.0",
+  "toolchain_image": "gcc:13.2.0",
+  "source_files": ["main.cpp"],
+  "source_sha256": "242e389b7490a1c4323e1435d51207eda2029f224dffb369c8001afe882af04c",
+  "build_command": "g++ -std=c++17 -O2 -Wall -Wextra -static-libgcc -static-libstdc++ -o solve main.cpp",
+  "run_command": "/app/solve  (stdin: n, then n-1 integers; stdout: missing integer)",
+  "algorithm": "Gauss sum identity: missing = n(n+1)/2 - sum(array), streaming, 64-bit",
+  "time_complexity": "O(n)",
+  "auxiliary_space": "O(1) (1 MiB fixed I/O buffer)",
+  "distinction": "algebraic identity fold; disjoint failure class (overflow) vs solution2 (bounds)",
+  "docker_image": "iex-tmn-solution1",
+  "created_utc": "2026-10-20",
+  "status": "READY_FOR_SUBMISSION",
+  "validation_date": "2026-10-20",
+  "validation_evidence": "62/62 PASS; max-size CPU 0.33s (0.19u+0.14s); MaxRSS 2.5MB",
+  "official_judge_result": "UNKNOWN",
+  "validation_report": "reports/solution1-validation.md"
+}

@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "skills": {
+    "calculating-difficulties": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/calculating-difficulties/SKILL.md",
+      "computedHash": "3d4f6663c72b3464bdcc2c78c5b56899cbfd0705fc53f4a7f98273cae8d30339"
+    },
+    "creating-problems": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/creating-problems/SKILL.md",
+      "computedHash": "24779f5e522dc2764cf0a07095319df0a7f00a2f8862b58d2986f03dcd45ba54"
+    },
+    "docker-build-strategies": {
+      "source": "docker/skills",
+      "sourceType": "github",
+      "skillPath": "skills/docker-build-strategies/SKILL.md",
+      "computedHash": "7ea55a874f2cd5346f8eab7725b42b6dbdfc7aa50f97b094b7da97a31999e4a8"
+    },
+    "docker-project-foundations": {
+      "source": "docker/skills",
+      "sourceType": "github",
+      "skillPath": "skills/docker-project-foundations/SKILL.md",
+      "computedHash": "7b7cc4fb8b60b65f60aefc203b5f21e55b85b0bc1d1db512b1dba36d3c278112"
+    },
+    "preparing-tests": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/preparing-tests/SKILL.md",
+      "computedHash": "5728c4d0a122f7d788812fabf1541205cb4037c5dacba7857265b97346b340bd"
+    },
+    "reviewing-problems": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/reviewing-problems/SKILL.md",
+      "computedHash": "ade7daa8017a54be9a419db917aebfec79adb57f34eaca89e8d561fade26cc93"
+    },
+    "running-contests": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/running-contests/SKILL.md",
+      "computedHash": "d9b9a8a43ea99ffb9720049711feb805b0fb6e1e36946caaea13ceb546523c3b"
+    },
+    "shaping-problems": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/shaping-problems/SKILL.md",
+      "computedHash": "beb443c38df34f402bfe20be1d8729b4313de36b4406a04c3e92d4f9eee8f847"
+    },
+    "solving-problems": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/solving-problems/SKILL.md",
+      "computedHash": "694d40a3bb1874e849828b5cd3ac777a2509dfb8cbf0986c4363afb6ededc991"
+    },
+    "test-driven-development": {
+      "source": "obra/superpowers",
+      "sourceType": "github",
+      "skillPath": "skills/test-driven-development/SKILL.md",
+      "computedHash": "3cfe4ebb6fa7288f668d87880d279c8e48f7a92b63415e296857060f5ce22e05"
+    },
+    "uploading-to-polygon": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/uploading-to-polygon/SKILL.md",
+      "computedHash": "3cf838e2102293d636ecdfbf841b7f8e0be00d7b56c44b21434c48c13f7521ac"
+    },
+    "validating-solutions": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/validating-solutions/SKILL.md",
+      "computedHash": "df5ac284be54f5786dde702d001f686ebc46c91c7fc1bac0f072db21dd79bbfa"
+    },
+    "verification-before-completion": {
+      "source": "obra/superpowers",
+      "sourceType": "github",
+      "skillPath": "skills/verification-before-completion/SKILL.md",
+      "computedHash": "b529822bdac4b197b180fe12225cff86b930b65910435103c10622df7f041651"
+    },
+    "writing-editorials": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/writing-editorials/SKILL.md",
+      "computedHash": "26b6047562de262f0212a82d3bd3496fbe18ccecb1fd733d74c930d5804393be"
+    },
+    "writing-statements": {
+      "source": "LLaammTTeerr/competitive-programming",
+      "sourceType": "github",
+      "skillPath": "skills/writing-statements/SKILL.md",
+      "computedHash": "f1d4887671665158e40a5de5b5f4096ea77021324d65ea7a506fb96c3820afb2"
+    }
+  }
+}

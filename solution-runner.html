@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>IEEEXtreme Solution Runner</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171b21; --panel2: #1d232b; --border: #2a323d;
+    --text: #d7dde6; --muted: #8a94a3; --accent: #4f8cff; --accent2: #34c98e;
+    --danger: #e05c5c; --warn: #e0a85c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 13.5px/1.5 "Segoe UI", system-ui, sans-serif; height: 100vh; display: flex; flex-direction: column; }
+  .hidden { display: none !important; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-bottom: 1px solid var(--border); background: var(--panel); flex: none; }
+  header h1 { font-size: 15px; margin: 0; color: var(--accent); }
+  header .sub { color: var(--muted); font-size: 12px; }
+  header .spacer { flex: 1; }
+
+  main { flex: 1; display: grid; grid-template-columns: 300px 1fr 420px; gap: 12px; padding: 12px 16px 14px; min-height: 0; }
+  @media (max-width: 1250px) { main { grid-template-columns: 280px 1fr; } #rightCol { display: none; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
+  .panel h2 { margin: 0; padding: 9px 13px; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--accent); background: var(--panel2); border-bottom: 1px solid var(--border); flex: none; display: flex; align-items: center; gap: 8px; }
+  .panel h2 .h2r { margin-left: auto; color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: normal; }
+  .panel .body2 { padding: 12px 13px; overflow: auto; flex: 1; min-height: 0; }
+
+  label { display: block; margin: 8px 0 3px; font-size: 12px; color: var(--muted); }
+  select, input[type=text], input[type=number], textarea {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 7px 9px; font: inherit; outline: none;
+  }
+  select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; font: 12px/1.5 Consolas, monospace; }
+  .checks { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+  .checks label, .inline-check { display: flex; align-items: center; gap: 5px; margin: 0; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; color: var(--text); font-size: 12px; cursor: pointer; }
+  .checks input, .inline-check input { accent-color: var(--accent); margin: 0; }
+
+  .btn { border: 1px solid var(--border); background: var(--panel2); color: var(--text); border-radius: 7px; padding: 7px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #08111f; font-weight: 600; }
+  .btn.stop { background: var(--danger); border-color: var(--danger); color: #171b21; font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; min-width: 0; }
+
+  .banner { padding: 8px 11px; font-size: 12px; border-radius: 8px; margin-top: 10px; }
+  .banner.warn { background: #3d2f16; color: var(--warn); border: 1px solid #59431d; }
+
+  #testTree { font-size: 12.5px; }
+  .grphead { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; color: var(--accent2); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  .grphead .gbtn { color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; font-size: 10px; text-transform: none; cursor: pointer; }
+  .grphead .gbtn:hover { color: var(--text); border-color: var(--accent); }
+  .titem { display: flex; align-items: center; gap: 7px; padding: 3px 5px; border-radius: 5px; cursor: pointer; }
+  .titem:hover { background: var(--panel2); }
+  .titem input { width: auto; accent-color: var(--accent2); margin: 0; flex: none; }
+  .titem .tn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 8px; flex: none; }
+  .badge.PASS { background: #123a2a; color: var(--accent2); }
+  .badge.FAIL, .badge.RUNTIME-ERROR { background: #3d1c1c; color: var(--danger); }
+  .badge.TIMEOUT, .badge.NO-EXPECTED, .badge.ABORTED { background: #3d2f16; color: var(--warn); }
+
+  .tabs { display: flex; gap: 6px; padding: 10px 13px 0; flex: none; align-items: center; }
+  .tab { border: 1px solid var(--border); background: var(--panel); color: var(--muted); border-radius: 7px; padding: 5px 11px; cursor: pointer; font-size: 12px; }
+  .tab.active { background: var(--accent); color: #08111f; font-weight: 600; border-color: var(--accent); }
+  pre.stream { flex: 1; min-height: 0; overflow: auto; margin: 10px 12px 12px; padding: 10px 12px; background: #0a0d11; border: 1px solid var(--border); border-radius: 8px; font: 11.5px/1.5 Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  #console::-webkit-scrollbar, .body2::-webkit-scrollbar { width: 9px; }
+  #console::-webkit-scrollbar-thumb, .body2::-webkit-scrollbar-thumb { background: #2a323d; border-radius: 5px; }
+
+  .lstage { color: var(--accent); }
+  .lbuild { color: #9fb0c3; }
+  .lcompile { color: var(--accent2); }
+  .lerr { color: var(--danger); font-weight: 600; }
+  .ltestpass { color: var(--accent2); }
+  .ltestfail { color: var(--danger); }
+  .ltestne, .ltestto { color: var(--warn); }
+
+  .diffwrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px 12px; overflow: hidden; }
+  .diffcol { display: flex; flex-direction: column; min-height: 0; }
+  .diffcol h4 { margin: 0 0 5px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .diffcol pre { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 9px 11px; background: #0a0d11; border: 1px solid var(--border); border-radius: 8px; font: 11.5px/1.5 Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  .diffcol pre.bad { border-color: #5a2626; }
+
+  .kpi { display: flex; gap: 8px; margin-bottom: 10px; }
+  .kpi > div { background: var(--bg); border: 1px solid var(--border); padding: 7px 10px; border-radius: 8px; text-align: center; flex: 1; }
+  .kpi .v { font-size: 17px; font-weight: 700; }
+  .kpi .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .rrow { display: flex; align-items: center; gap: 8px; padding: 4px 7px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+  .rrow:hover { background: var(--panel2); }
+  .rrow.sel { outline: 1px solid var(--accent); background: var(--panel2); }
+  .rrow .rn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+  .rrow .rd { color: var(--muted); font-size: 11px; flex: none; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#9883; Candidate Runner</h1>
+  <span class="sub">run solutions against tests · stream stdout/stderr &amp; verdicts · diff view · save evidence</span>
+  <span class="spacer"></span>
+  <span class="sub" id="dockerHint">checking docker…</span>
+</header>
+
+<main>
+  <!-- ==== left: selection + tests ==== -->
+  <div style="display:flex;flex-direction:column;gap:12px;min-height:0">
+    <section class="panel" style="flex:none;max-height:55%">
+      <h2>Selection & controls</h2>
+      <div class="body2">
+        <label for="pSel">Problem</label>
+        <select id="pSel"><option value="">— loading…</option></select>
+        <label for="sSel">Solution</label>
+        <select id="sSel"><option value="">— select problem first —</option></select>
+        <div id="solMeta" style="font-size:12px;margin-top:7px;color:var(--muted)"></div>
+
+        <label>Execution mode</label>
+        <div class="checks">
+          <label><input type="radio" name="mode" value="docker" checked> docker (isolated)</label>
+          <label><input type="radio" name="mode" value="direct"> direct host</label>
+        </div>
+        <div id="directWarn" class="banner warn hidden">⚠ Direct mode runs the candidate on your machine with no sandbox — use only with code you trust.</div>
+
+        <div class="row" style="margin-top:9px">
+          <div>
+            <label for="timeoutIn">Timeout (s)</label>
+            <input type="number" id="timeoutIn" value="10" min="1" step="0.5">
+          </div>
+          <div>
+            <label for="memIn">Memory (MB)</label>
+            <input type="number" id="memIn" value="512" min="64" max="8192" step="64">
+          </div>
+        </div>
+
+        <label>Output comparison</label>
+        <div class="checks">
+          <label class="inline-check"><input type="checkbox" id="cmpCRLF" checked> CRLF</label>
+          <label class="inline-check"><input type="checkbox" id="cmpTail" checked> trailing spaces</label>
+          <label class="inline-check"><input type="checkbox" id="cmpNL" checked> trailing blank lines</label>
+        </div>
+
+        <label for="stdinIn">Manual stdin</label>
+        <textarea id="stdinIn" rows="3" placeholder="paste input here"></textarea>
+        <div class="checks" style="margin-top:7px">
+          <label class="inline-check"><input type="checkbox" id="useStdin" title="use this stdin instead of the selected test files"> use manual stdin</label>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="btnBuild" title="docker build using the solution's Dockerfile (falls back to pinned image)">&#128243; Build</button>
+          <button class="btn primary" id="btnRun">&#9654; Run</button>
+          <button class="btn stop" id="btnStop" disabled>&#9632; Stop</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="btnSave">&#128230; Save report</button>
+          <button class="btn" id="btnReload">&#10226; Refresh</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" style="flex:1;min-height:0">
+      <h2>Test cases <span class="h2r">tick to include</span></h2>
+      <div class="body2" id="testTree"><div class="muted">no tests loaded</div></div>
+    </section>
+  </div>
+
+  <!-- ==== center: console / diff ==== -->
+  <section class="panel" style="min-height:0">
+    <h2>Console <span class="h2r" id="runStatus"></span></h2>
+    <div class="tabs">
+      <div class="tab active" id="tabConsole">&#128221; log console</div>
+      <div class="tab" id="tabDiff">&#8986; output diff</div>
+    </div>
+    <pre class="stream" id="console">waiting…</pre>
+    <div class="diffwrap hidden" id="diffwrap">
+      <div class="diffcol">
+        <h4 id="diffTitle">expected</h4>
+        <pre id="diffExp">select a result row to view its diff</pre>
+      </div>
+      <div class="diffcol">
+        <h4>actual (stdout)</h4>
+        <pre id="diffAct" class="bad">—</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==== right: results ==== -->
+  <section class="panel" style="min-height:0" id="rightCol">
+    <h2>Test results</h2>
+    <div class="body2">
+      <div class="kpi">
+        <div><div class="v" id="kpiPass" style="color:var(--accent2)">0</div><div class="k">passed</div></div>
+        <div><div class="v" id="kpiFail" style="color:var(--danger)">0</div><div class="k">failed</div></div>
+        <div><div class="v" id="kpiOther" style="color:var(--warn)">0</div><div class="k">timeout/other</div></div>
+        <div><div class="v" id="kpiTotal">0</div><div class="k">total</div></div>
+      </div>
+      <div id="resultsList"><div class="muted" style="font-size:12px">Results appear here — click a row to inspect the diff.</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+/* ================================ state ================================ */
+const $ = (id) => document.getElementById(id);
+const data = { problems: [] };
+const run = { activeRunId: null, running: false, lastEvent: null };
+const state = { pass: 0, fail: 0, other: 0, total: 0, sel: {}, resultsRows: [], curTab: "console", diffSel: null };
+const MAX_LOG_LINES = 800;
+
+const logEl = () => $("console");
+function line(cls, text) {
+  const el = document.createElement("div");
+  if (cls) el.className = cls;
+  el.textContent = text;
+  const c = logEl();
+  c.appendChild(el);
+  while (c.childElementCount > MAX_LOG_LINES) c.removeChild(c.firstChild);
+  c.scrollTop = c.scrollHeight;
+}
+function clearLog() { $("console").textContent = ""; }
+
+/* ================================ boot ================================ */
+async function boot() {
+  let payload;
+  try {
+    const resp = await fetch("/api/problems");
+    payload = await resp.json();
+  } catch (e) { line("lerr", "✗ cannot reach the runner server — did you start `node solution-runner.mjs`?"); return; }
+  data.problems = payload.problems || [];
+  dockerState = payload.docker || { available: false };
+  $("dockerHint").textContent = dockerState.available
+    ? `docker engine ${dockerState.version || "ok"} — docker mode ready`
+    : "⚠ docker engine not running — docker mode will fail; direct mode has no sandbox";
+  wireHandlers();
+  const pSel = $("pSel"); pSel.innerHTML = "";
+  if (!data.problems.length) {
+    pSel.innerHTML = "<option value=''>no problem folders found</option>";
+    line("lerr", "no problems under /problems — create one first (problem-builder.html)");
+    return;
+  }
+  for (const p of data.problems) {
+    const o = document.createElement("option"); o.value = p.id; o.textContent = p.id;
+    pSel.append(o);
+  }
+  line("lcompile", `problems: ${data.problems.map(p => p.id).join(", ")}`);
+  $("pSel").value = data.problems[0].id;
+  renderProblem();
+}
+let dockerState = { available: false };
+
+function wireHandlers() {
+  $("pSel").addEventListener("change", renderProblem);
+  $("sSel").addEventListener("change", renderSolMeta);
+  $("btnReload").addEventListener("click", boot);
+  $("btnBuild").addEventListener("click", buildImage);
+  $("btnRun").addEventListener("click", runSelected);
+  $("btnStop").addEventListener("click", abortRun);
+  $("btnSave").addEventListener("click", saveReport);
+  $("tabConsole").addEventListener("click", () => switchTab("console"));
+  $("tabDiff").addEventListener("click", () => switchTab("diff"));
+  document.querySelectorAll('input[name="mode"]').forEach(r => r.addEventListener("change", () => {
+    const m = (document.querySelector('input[name="mode"]:checked') || {}).value;
+    $("directWarn").classList.toggle("hidden", m !== "direct");
+  }));
+  $("useStdin").addEventListener("change", () => { if ($("useStdin").checked) clearLog2();});
+}
+function clearLog2() {
+  line("lstage", "manual stdin mode — stdout goes to the diff 'actual' (no .out comparison)");
+}
+
+/* ================================ selection ================================ */
+function currentProblem() { return data.problems.find(p => p.id === $("pSel").value); }
+function currentSolution() { const p = currentProblem(); return p && p.solutions.find(s => s.name === $("sSel").value); }
+
+function renderProblem() {
+  const p = currentProblem();
+  const sSel = $("sSel");
+  sSel.innerHTML = "";
+  if (!p || !p.solutions.length) {
+    sSel.innerHTML = "<option value=''>— no solutions found —</option>";
+    renderTestTree();
+    $("solMeta").textContent = p && !p.solutions.length ? "no solution1..N folders in this problem yet" : "";
+    return;
+  }
+  for (const s of p.solutions) {
+    if (!s.name) { line("lerr", "solution entry without name from server — update solution-runner.mjs (missing 'name' field)"); continue; }
+    const o = document.createElement("option");
+    o.value = s.name; o.textContent = s.name + (s.lang ? ` · ${s.lang}` : "");
+    sSel.append(o);
+  }
+  if (p.config && p.config.timeLimitSec) {
+    $("timeoutIn").value = p.config.timeLimitSec;
+    line("lstage", `config.yaml: using time limit ${p.config.timeLimitSec}s`);
+  }
+  if (p.config && p.config.memoryMB) $("memIn").value = p.config.memoryMB;
+  renderTestTree();
+  renderSolMeta();
+}
+
+function renderSolMeta() {
+  const s = currentSolution();
+  const meta = $("solMeta");
+  if (!s) { meta.textContent = ""; return; }
+  meta.textContent = "";
+  meta.append("language: ");
+  const b = document.createElement("b");
+  b.style.color = "var(--accent2)";
+  b.textContent = s.lang || "unknown";
+  meta.append(b);
+  meta.append(` · ${s.dockerfile ? "own Dockerfile (build uses it)" : "pinned base image"}`);
+  if (s.lang === "java") meta.append(` · Main=${s.mainClass || "Main"}`);
+  if (s.lang === "python" && s.entry) meta.append(` · entry=${s.entry}`);
+}
+
+function renderTestTree() {
+  const p = currentProblem();
+  const tree = $("testTree");
+  tree.innerHTML = "";
+  p.tests = p.tests || [];
+  if (!p.tests.length) {
+    tree.innerHTML = "<div class='muted' style='font-size:12px'>No .in files under tests/ — create tests or use manual stdin.</div>";
+    return;
+  }
+  const groups = {};
+  for (const t of p.tests) (groups[t.group] || (groups[t.group] = [])).push(t);
+  for (const [g, list] of Object.entries(groups)) {
+    const head = document.createElement("div");
+    head.className = "grphead";
+    head.textContent = g + "  ";
+    const all = document.createElement("span"); all.className = "gbtn"; all.textContent = "all";
+    all.addEventListener("click", () => { for (const t of list) setCheck(t, true); });
+    const none = document.createElement("span"); none.className = "gbtn"; none.textContent = "none";
+    none.addEventListener("click", () => { for (const t of list) setCheck(t, false); });
+    head.append(all, none);
+    tree.append(head);
+    for (const t of list) {
+      const row = document.createElement("div");
+      row.className = "titem";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = state.sel[g + "/" + t.name] ?? (g === "samples");
+      cb.addEventListener("change", () => { state.sel[g + "/" + t.name] = cb.checked; });
+      const name = document.createElement("span");
+      name.className = "tn";
+      name.textContent = t.name + (t.expectedRel ? "" : "  (no .out)");
+      const badge = document.createElement("span");
+      badge.className = "badge"; badge.style.display = "none";
+      row.append(cb, name, badge);
+      row.addEventListener("click", (e) => { if (e.target !== cb) { cb.checked = !cb.checked; state.sel[g + "/" + t.name] = cb.checked; } });
+      t._cb = cb; t._badge = badge;
+      tree.append(row);
+    }
+  }
+}
+function setCheck(t, v) { if (t._cb) { t._cb.checked = v; state.sel[t.group + "/" + t.name] = v; } }
+
+/* ================================ actions ================================ */
+async function buildImage() {
+  const p = currentProblem(), s = currentSolution();
+  if (!p || !s) { line("lerr", "select problem and solution first"); return; }
+  if (!dockerState.available) { line("lerr", "docker engine not running — build not possible"); return; }
+  if (!s.dockerfile) { line("lstage", "no Dockerfile in this solution — runs will use the pinned base image"); return; }
+  switchTab("console");
+  line("lstage", `building iexs/${p.id}/${s.name} via Dockerfile…`);
+  try {
+    const resp = await fetch("/api/build", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ problemId: p.id, solutionName: s.name }) });
+    await consumeStream(resp, (o) => {
+      if (o.type === "build") line("lbuild", (o.line || "").replace(/\n$/g, ""));
+      else if (o.type === "stage") line("lstage", o.msg);
+      else if (o.type === "done") line(o.ok ? "lcompile" : "lerr", o.ok ? `✔ image built: ${o.tag}` : "✗ build failed — runs will use pinned base image");
+      else if (o.type === "error") line("lerr", "✗ " + o.message);
+    });
+  } catch (e) { line("lerr", "✗ build request failed: " + e); }
+}
+
+function collectArgs() {
+  const p = currentProblem(), s = currentSolution();
+  if (!p || !s) { line("lerr", "select problem and solution first"); return null; }
+  const mode = (document.querySelector('input[name="mode"]:checked') || {}).value;
+  const compare = { crlf: $("cmpCRLF").checked, trailingSpace: $("cmpTail").checked, trailingNL: $("cmpNL").checked };
+  const timeoutMs = Math.max(1000, Math.round(Number($("timeoutIn").value) * 1000) || 10000);
+  const memoryMB = Math.max(64, Number($("memIn").value) || 512);
+  if ($("useStdin").checked) {
+    if (!$("stdinIn").value.length) { line("lerr", "manual stdin is empty"); return null; }
+    return { problemId: p.id, solutionName: s.name, mode, tests: [], stdinOverride: $("stdinIn").value, timeoutMs, memoryMB, compare };
+  }
+  const tests = (p.tests || []).filter(t => t._cb && t._cb.checked)
+    .map(t => ({ group: t.group, name: t.name, inputRel: t.inputRel, expectedRel: t.expectedRel }));
+  if (!tests.length) { line("lerr", "no tests ticked — tick some in the Test cases panel or enable manual stdin"); return null; }
+  return { problemId: p.id, solutionName: s.name, mode, tests, timeoutMs, memoryMB, compare };
+}
+
+async function runSelected() {
+  const args = collectArgs();
+  if (!args) return;
+  switchTab("console");
+  clearLog();
+  resetResults();
+  run.running = true;
+  $("btnRun").disabled = true;
+  $("btnStop").disabled = false;
+  $("runStatus").textContent = "running…";
+  line("lstage", "── run start ─────────────────────────────────");
+  try {
+    const resp = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(args) });
+    run.activeRunId = resp.headers.get("X-Run-Id");
+    if (!resp.ok) { const t = await resp.text(); line("lerr", "✗ runner error " + resp.status + ": " + t.slice(0, 300)); return; }
+    await consumeStream(resp, handleRunEvent);
+  } catch (e) {
+    line("lerr", "✗ run aborted: " + e);
+  } finally {
+    run.running = false;
+    $("btnRun").disabled = false;
+    $("btnStop").disabled = true;
+    $("runStatus").textContent = "";
+    line("lstage", "── run end ───────────────────────────────────");
+  }
+}
+
+function resetResults() {
+  state.pass = state.fail = state.other = state.total = 0;
+  state.resultsRows = [];
+  state.diffSel = null;
+  const list = $("resultsList"); list.innerHTML = "";
+  const p = currentProblem();
+  if (p) for (const t of (p.tests || [])) hideBadge(t);
+  updateKPI();
+  renderDiff();
+}
+function hideBadge(t) { if (t && t._badge) t._badge.style.display = "none"; }
+
+function handleRunEvent(o) {
+  if (o.type === "hello") { line("lstage", "run " + o.runId + " · mode=" + o.mode); return; }
+  if (o.type === "stage") { line("lstage", o.msg); return; }
+  if (o.type === "build") { line("lbuild", o.line || ""); return; }
+  if (o.type === "compile") {
+    if (o.ok) line("lcompile", "compile ok");
+    else {
+      line("lerr", `✗ compile failed (exit ${o.exitCode}${o.timedOut ? ", timed out" : ""})`);
+      if (o.stderr) line("lbuild", o.stderr.trimEnd());
+      if (o.stdout) line("lbuild", o.stdout.trimEnd());
+    }
+    return;
+  }
+  if (o.type === "test-start") { line("", "▶ " + (o.inputRel || (o.group + "/" + o.name))); return; }
+  if (o.type === "test") { renderTest(o); return; }
+  if (o.type === "aborted") { line("lerr", "aborted"); return; }
+  if (o.type === "done") {
+    line("lstage", `done — ${o.summary.passed}/${o.summary.total} passed` + (o.summary.compiled === false ? " (compile failed — nothing ran)" : ""));
+    return;
+  }
+  if (o.type === "error") line("lerr", "✗ " + o.message);
+}
+
+function renderTest(o) {
+  state.total++;
+  const label = o.inputRel ? o.inputRel.replace(/^tests\//, "").replace(/\.in$/i, "") : "manual stdin";
+  if (o.verdict === "PASS") { state.pass++; line("ltestpass", `  ✔ ${o.verdict}  ${label} · ${o.durationMs} ms`); }
+  else if (o.verdict.startsWith("FAIL") || o.verdict.startsWith("RUNTIME")) { state.fail++; line("ltestfail", `  ✗ ${o.verdict}  ${label} · ${o.durationMs} ms` + (o.exitCode ? ` · exit ${o.exitCode}` : "")); }
+  else { state.other++; line("ltestne", `  ⚠ ${o.verdict}  ${label} · ${o.durationMs} ms`); }
+  if (!(o.verdict === "PASS")) {
+    line("lbuild", "  stdout: " + String(o.actual ?? "").trimEnd().split("\n").slice(0, 12).join("\n  │ ") + (String(o.actual ?? "").split("\n").length > 12 ? "…" : ""));
+    if (o.stderr && o.stderr.trim()) {
+      const tail = o.stderr.trimEnd().split("\n").slice(0, 6).map(x => "  " + x).join("\n");
+      line("lbuild", tail);
+    }
+  }
+  // results panel row + tree badge
+  const p = currentProblem();
+  const t = p && (p.tests || []).find(x => x.inputRel === o.inputRel);
+  if (t && t._badge) { t._badge.textContent = o.verdict; t._badge.className = "badge " + o.verdict; t._badge.style.display = ""; }
+  const row = document.createElement("div");
+  row.className = "rrow";
+  const badge = document.createElement("span");
+  badge.className = "badge " + o.verdict;
+  badge.textContent = o.verdict;
+  const nm = document.createElement("span");
+  nm.className = "rn";
+  nm.textContent = label;
+  const dur = document.createElement("span");
+  dur.className = "rd";
+  dur.textContent = o.durationMs + " ms" + (o.exitCode != null ? " · exit " + o.exitCode : "");
+  row.append(badge, nm, dur);
+  row.resultObj = o;
+  row.addEventListener("click", () => {
+    document.querySelectorAll(".rrow.sel").forEach(r => r.classList.remove("sel"));
+    row.classList.add("sel");
+    state.diffSel = o;
+    switchTab("diff");
+  });
+  const list = $("resultsList");
+  list.appendChild(row);
+  updateKPI();
+}
+
+function updateKPI() {
+  $("kpiPass").textContent = state.pass;
+  $("kpiFail").textContent = state.fail;
+  $("kpiOther").textContent = state.other;
+  $("kpiTotal").textContent = state.total;
+}
+
+async function abortRun() {
+  if (!run.activeRunId) return;
+  line("lstage", "abort requested…");
+  try {
+    await fetch("/api/abort", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ runId: run.activeRunId }) });
+    } catch (e) { line("lerr", "abort failed: " + e); }
+}
+
+async function saveReport() {
+  const args = collectArgs();
+  if (!args || !state.resultsRows.length) { line("lerr", "nothing to report — run first"); return; }
+  const p = currentProblem(), s = currentSolution();
+  const all = state.resultsRows;
+  const pass = all.filter(x => x.verdict === "PASS").length;
+  const fails = all.filter(x => x.verdict !== "PASS");
+  const md = [
+    `# Run report — ${p.id}/${s.name}`,
+    "",
+    `- **Date:** ${new Date().toISOString()}`,
+    `- **Mode:** ${args.mode} (${args.mode === "docker" ? "isolated container: no network, memory/cpus/pids limits" : "host, NO sandbox"})`,
+    `- **Limits:** timeout ${args.timeoutMs} ms · memory ${args.memoryMB} MB`,
+    `- **Tests executed:** ${all.length}${args.stdinOverride != null ? " (manual stdin)" : " (from /tests/)"}`,
+    `- **Result:** ${pass}/${all.length} passed`,
+    "",
+    "## Summary",
+    "",
+    "| test | verdict | duration | exit |",
+    "|---|---|---|---|",
+    ...all.map(x => `| \`${x.group}/${x.name}\` | ${x.verdict} | ${x.durationMs} ms | ${x.exitCode ?? ""} |`),
+    "",
+    ...(fails.length ? ["## Failures", "", ...fails.flatMap(x => [
+      `### ${x.group}/${x.name} — ${x.verdict}`, "",
+      "**Expected:**", "```", (x.expected ?? "(no expected .out)"), "```", "",
+      `**Actual (exit ${x.exitCode}):**`, "```", (x.actual ?? "(no output)"), "```",
+      x.stderr && x.stderr.trim() ? `**stderr:**\n\`\`\`\n${x.stderr.trimEnd()}\n\`\`\`\n` : "",
+    ])] : ["## All tests passed", ""]),
+  ].join("\n");
+  try {
+    const resp = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ problemId: p.id, solutionName: s.name, md,
+        failures: fails.map(x => ({ name: x.name, group: x.group, inputRel: x.inputRel ?? null, expectedRel: x.expectedRel ?? null, actual: x.actual })) }) });
+    const out = await resp.json();
+    if (out.ok) {
+      line("lcompile", "✔ report saved: " + out.reportPath);
+      if (out.artifacts.length) line("lbuild", "   failing inputs preserved in artifacts/ (" + out.artifacts.length + " files) — AGENTS.md Phase 4");
+    } else line("lerr", "✗ save failed: " + (out.error || "unknown"));
+  } catch (e) { line("lerr", "✗ save failed: " + e); }
+}
+
+/* ================================ stream / diff / tabs ================================ */
+async function consumeStream(resp, onEvent) {
+  const reader = resp.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!l) continue;
+      let ev;
+      try { ev = JSON.parse(l); } catch { line("lerr", "bad event: " + l.slice(0, 180)); continue; }
+      onEvent(ev);
+    }
+  }
+}
+
+function switchTab(which) {
+  state.curTab = which;
+  const isConsole = which === "console";
+  $("tabConsole").classList.toggle("active", isConsole);
+  $("tabDiff").classList.toggle("active", !isConsole);
+  $("console").classList.toggle("hidden", !isConsole);
+  $("diffwrap").classList.toggle("hidden", isConsole);
+  if (!isConsole) renderDiff();
+}
+
+function renderDiff() {
+  const sel = state.diffSel;
+  const exp = $("diffExp"), act = $("diffAct"), ttl = $("diffTitle");
+  if (!sel) {
+    ttl.textContent = "expected";
+    exp.textContent = "click a result row on the right to inspect";
+    exp.classList.remove("bad");
+    act.textContent = "—";
+    return;
+  }
+  ttl.textContent = `expected — ` + (sel.inputRel ? sel.inputRel.replace(/^tests\//, "").replace(/\.in$/i, "") : "manual stdin");
+  exp.textContent = sel.expected ?? "(no expected .out file)";
+  exp.classList.remove("bad");
+  act.textContent = (sel.actual ?? "") + (sel.stderr && sel.stderr.trim() ? "\n\n[stderr]\n" + sel.stderr.trimEnd() : "");
+}
+
+/* stop outstanding run when the tab is closed (safety net) */
+window.addEventListener("beforeunload", () => {
+  if (run.activeRunId) {
+    navigator.sendBeacon && navigator.sendBeacon("/api/abort", new Blob([JSON.stringify({ runId: run.activeRunId })], { type: "application/json" }));
+  }
+});
+
+boot();
+</script>
+</body>
+</html>
