@@ -94,6 +94,14 @@
   .rrow .rn { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
   .rrow .rd { color: var(--muted); font-size: 11px; flex: none; }
   .muted { color: var(--muted); }
+  /* improvement-prompt modal */
+  .modal-back { position: fixed; inset: 0; background: rgba(3,5,8,.62); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: min(840px, 94vw); max-height: 92vh; overflow: auto; padding: 16px 18px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .modal h3 { margin: 0 0 8px; font-size: 15px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .modal .xbtn { margin-left: auto; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 13px; }
+  .modal .xbtn:hover { color: var(--danger); border-color: var(--danger); }
+  .modal pre.prompt { width: 100%; background: #0a0d11; border: 1px solid var(--border); border-radius: 7px; color: var(--text); font: 11.5px/1.55 Consolas, monospace; padding: 10px 12px; max-height: 56vh; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 10px 0 0; }
+  .mrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -155,6 +163,7 @@
         </div>
         <div class="row" style="margin-top:8px">
           <button class="btn" id="btnSave">&#128230; Save report</button>
+          <button class="btn" id="btnImprove" title="export a prompt describing the situation, failing evidence and fork rules for an improvement agent">&#129504; Improvement prompt</button>
           <button class="btn" id="btnReload">&#10226; Refresh</button>
         </div>
       </div>
@@ -200,6 +209,21 @@
     </div>
   </section>
 </main>
+
+<div id="improveBack" class="modal-back hidden">
+  <div class="modal">
+    <h3>&#129504; Improvement prompt &mdash; fix the candidate as a fork
+      <button class="xbtn" id="btnImproveClose" type="button" title="close">&times;</button>
+    </h3>
+    <div class="help" style="margin:0">Built from the last run of this solution (verdicts, durations, diffs). Send it to your coding agent (OpenCode) or paste the reply of ChatGPT/Gemini into a <b>new fork directory</b>. The prompt hard-requires: fork first, never touch the parent, never touch tests/.</div>
+    <div class="mrow">
+      <button class="btn primary" id="btnImproveCopy" type="button">&#128203; Copy prompt</button>
+      <button class="btn" id="btnImproveDl" type="button">&#128190; Download .md</button>
+      <span class="help" style="margin-top:0" id="improveMeta"></span>
+    </div>
+    <pre class="prompt" id="improvePrompt"></pre>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -397,6 +421,7 @@ function collectArgs() {
 async function runSelected() {
   const args = collectArgs();
   if (!args) return;
+  run.lastArgs = args;   // snapshot of the run's own mode/limits for report + improvement prompt
   switchTab("console");
   clearLog();
   resetResults();
@@ -475,6 +500,8 @@ function renderTest(o) {
   if (t && t._badge) { t._badge.textContent = o.verdict; t._badge.className = "badge " + o.verdict; t._badge.style.display = ""; }
   const row = document.createElement("div");
   row.className = "rrow";
+  row.resultObj = o;
+  state.resultsRows.push(o);   // persisted for Save report / Improvement prompt (not just DOM)
   const badge = document.createElement("span");
   badge.className = "badge " + o.verdict;
   badge.textContent = o.verdict;
@@ -513,7 +540,7 @@ async function abortRun() {
 }
 
 async function saveReport() {
-  const args = collectArgs();
+  const args = run.lastArgs || collectArgs();   // reflect the run that produced the results, not current UI state
   if (!args || !state.resultsRows.length) { line("lerr", "nothing to report — run first"); return; }
   const p = currentProblem(), s = currentSolution();
   const all = state.resultsRows;
@@ -598,6 +625,209 @@ function renderDiff() {
   exp.classList.remove("bad");
   act.textContent = (sel.actual ?? "") + (sel.stderr && sel.stderr.trim() ? "\n\n[stderr]\n" + sel.stderr.trimEnd() : "");
 }
+
+/* ================================ improvement-prompt export ================================ */
+function nextForkName() {
+  const p = currentProblem();
+  let mx = 0;
+  for (const s of (p ? p.solutions : [])) {
+    const m = /^solution(\d+)/i.exec(String(s.name || ""));
+    if (m) mx = Math.max(mx, parseInt(m[1], 10));
+  }
+  return "solution" + (mx + 1);
+}
+function truncMd(s, n) {
+  s = String(s ?? "");
+  return s.length <= n ? s : s.slice(0, n) + "\n… [" + s.length.toLocaleString() + " chars total — full text lives on disk, do not inline tests]";
+}
+function verdictClass(v) {
+  if (v === "TIMEOUT") return "performance / exceeded the time wall";
+  if (v === "RUNTIME-ERROR") return "runtime crash (wrong exit code, signal, or sanitizer abort)";
+  if (v === "FAIL") return "wrong answer (output differs from the trusted expected output)";
+  if (v === "NO-EXPECTED") return "no expected file for this test — verdict not comparable";
+  return "other verdict";
+}
+function ms(max, cap) { return (max === cap ? cap + "+ ms (killed at the wall)" : max + " ms"); }
+
+function buildImprovementPrompt() {
+  const args = run.lastArgs || collectArgs();   // prefer the settings of the run that produced the evidence
+  if (!args) return null;
+  if (run.running) {
+    line("lerr", "run still in progress — wait for it to finish (or Stop) before exporting the improvement prompt");
+    return null;
+  }
+  if (!state.resultsRows.length) { line("lerr", "nothing to analyse — run first"); return null; }
+
+  const p = currentProblem(), sol = currentSolution();
+  const all = state.resultsRows;
+  const pass = all.filter(x => x.verdict === "PASS");
+  const fails = all.filter(x => x.verdict !== "PASS" && x.verdict !== "ABORTED");
+  const aborted = all.some(x => x.verdict === "ABORTED");
+  const fork = nextForkName();
+
+  // per-group stats
+  const groups = {};
+  for (const x of all) {
+    groups[x.group] = groups[x.group] || { n: 0, ok: 0, bad: 0, worst: 0 };
+    groups[x.group].n++;
+    if (x.verdict === "PASS") groups[x.group].ok++; else groups[x.group].bad++;
+    groups[x.group].worst = Math.max(groups[x.group].worst, x.durationMs || 0);
+  }
+
+  const tos = fails.filter(x => x.verdict === "TIMEOUT");
+  const res = fails.filter(x => x.verdict === "RUNTIME-ERROR");
+  const was = fails.filter(x => x.verdict === "FAIL");
+  const worstAll = Math.max(...all.map(x => x.durationMs || 0));
+  const hitWall = [...tos];
+  const near = all.filter(x => x.verdict === "PASS" && x.durationMs > args.timeoutMs * 0.8 && !hitWall.includes(x));
+
+  const L = [];
+  L.push("You are the improvement engineer for ONE competitive-programming candidate proposal. Your job: analyse why it fails, then deliver a FIXED version. You are NOT grading it — the validation data below comes from a deterministic runner (docker, resource-limited), and the expected outputs come from the statement / an independent oracle, never from this candidate.");
+  L.push("");
+  L.push("== Situation ==");
+  L.push("Problem:    " + p.id + "  (statement: problems/" + p.id + "/STATEMENT.md · confirmed intake facts: PROBLEM.md · limits: config.yaml)");
+  L.push("Candidate:  " + sol.name + "  (language: " + (sol.lang || "unknown") + ", " + (sol.dockerfile ? "own Dockerfile" : "pinned base image") + ")");
+  L.push("This run:   " + new Date().toISOString() + " · mode=" + args.mode + (args.mode === "docker" ? " (isolated container, no network, cpu/mem limits)" : " (direct host — NO sandbox, reading with caution)") + " · timeout " + args.timeoutMs + " ms · memory " + args.memoryMB + " MB · tests executed: " + all.length);
+  L.push("Result:     " + pass.length + "/" + all.length + " passed · " + fails.length + " failed" + (aborted ? " · run was aborted partway (evidence is incomplete)" : ""));
+
+  L.push("");
+  L.push("== Per-test-group evidence ==");
+  for (const [g, st] of Object.entries(groups)) {
+    L.push("- " + g + ": " + st.ok + "/" + st.n + " pass · slowest " + ms(st.worst, args.timeoutMs));
+  }
+
+  if (fails.length) {
+    L.push("");
+    L.push("== Failing tests — detail ==");
+    L.push("(inputs are big on disk; excerpts are given here — read the full .in files from problems/" + p.id + "/tests/ if you have workspace access)");
+    for (const f of fails) {
+      L.push("");
+      L.push("### " + f.group + "/" + f.name + " — " + f.verdict + verdictSuffix(f, args));
+      if (f.inputRel) L.push("input:    problems/" + p.id + "/" + f.inputRel);
+      if (f.expectedRel) L.push("expected: problems/" + p.id + "/" + f.expectedRel);
+      L.push("duration: " + (f.durationMs ?? "?") + " ms (wall " + args.timeoutMs + " ms) · exit code: " + (f.exitCode ?? "none"));
+      if (f.verdict === "FAIL") {
+        L.push("expected (excerpt):");
+        L.push("```");
+        L.push(truncMd(f.expected ?? "(none)", 600));
+        L.push("```");
+        L.push("actual (excerpt):");
+        L.push("```");
+        L.push(truncMd(f.actual ?? "(no output)", 600));
+        L.push("```");
+      }
+      if (f.stderr && f.stderr.trim()) {
+        L.push("stderr (excerpt):");
+        L.push("```");
+        L.push(truncMd(f.stderr.trimEnd(), 800));
+        L.push("```");
+      }
+    }
+  }
+
+  L.push("");
+  L.push("== What the evidence says — focus here ==");
+  if (was.length) {
+    L.push("- WRONG ANSWER (" + was.length + " test(s), first: " + was[0].group + "/" + was[0].name + "): this is correctness, not speed — it outranks everything else. Re-derive the algorithm from PROBLEM.md/STATEMENT.md, list the assumptions you make, and check each against the failing case(s) above (group hints: edge_cases = boundary semantics, adversarial = engineered to kill plausible-but-wrong approaches like " + guessHint(was) + ").");
+  }
+  if (res.length) {
+    L.push("- RUNTIME ERROR (" + res.length + " test(s)): exit codes " + [...new Set(res.map(x => x.exitCode).filter(x => x != null))].join(", ") + " — check for out-of-range indexing, stack overflow (big n with recursion), integer overflow (see adversarial/overflow_* names), and uninitialised state. Restructure to iterative + explicit bounds checks; run TSan/ASan locally if available.");
+  }
+  if (tos.length) {
+    L.push("- TIME LIMIT (" + tos.length + " test(s) killed at the " + args.timeoutMs + " ms wall" + (near.length ? "; another " + near.length + " passing test(s) sit above 80% of the wall — no headroom" : noNearNote(all, args)) + "): suspect, in order, (1) I/O-bound parsing of large inputs (read whole input with fread/read and parse in memory instead of per-token reads), (2) algorithm complexity vs the stated constraints (verify against STATEMENT.md before optimising blindly), (3) accidental O(n^2) in a hot path (string concat in loops, per-token vector push without reserve, recursive trees).");
+  }
+  if (!fails.length) {
+    L.push("- No failing tests in this run — the improvement goal is HEADROOM: reduce the slowest per-test time (currently " + ms(worstAll, args.timeoutMs) + ") and strengthen the correctness argument. Do not touch tests or limits.");
+  }
+  L.push("- Do NOT relax validation (never raise timeout/memory or modify expected outputs to make failures disappear — AGENTS.md rule 14: expected outputs may come only from the statement or a justified independent oracle).");
+  L.push("- Priorities if both apply: correctness first, then performance. A wrong-but-fast answer is worth zero on the judge.");
+  if (aborted) {
+    L.push("- The run was ABORTED (user or shutdown). The verdicts above are partial evidence — rerun the full suite before drawing conclusions you cannot defend.");
+  }
+
+  L.push("");
+  L.push("== Hard rules for the fix (fork, never overwrite) ==");
+  L.push("1. FORK FIRST: copy everything from problems/" + p.id + "/" + sol.name + "/ into problems/" + p.id + "/" + fork + "/ and make ALL changes in the fork.");
+  L.push("2. problems/" + p.id + "/" + sol.name + "/ must remain byte-identical afterwards. Its reports/ and artifacts/ stay untouched — they are the evidence trail for the predecessor.");
+  L.push("3. tests/ is evidence: do not add, rephrase or remove anything there. If you need a counterexample, explain it in " + fork + "/SOLUTION.md instead of editing tests.");
+  L.push("4. Keep the same language and toolchain. Keep the fork's Dockerfile/java Main class conventions so the runner can build it (image iexs/" + p.id + "/" + fork + ":latest).");
+  L.push("5. In " + fork + "/SOLUTION.md document: forked-from (parent " + sol.name + "), the run evidence that motivated the change, the exact changes, the new complexity estimate, and what remains unverified.");
+  L.push("6. Acceptance gate before you call it done:");
+  L.push("   - every test that failed above now passes at the SAME limits (" + args.timeoutMs + " ms wall, " + args.memoryMB + " MB);");
+  L.push("   - all " + pass.length + " previously-passing tests still pass (zero regressions);");
+  L.push("   - re-run the full suite with the runner and save the report.");
+  L.push("7. If you cannot fix it within these limits, STOP and report the best analysis + a plan instead of delivering a fake or weakened solution. Preserving the failed candidate status honestly is a success.");
+
+  L.push("");
+  L.push("== Deliverable ==");
+  L.push("IF you are an agent with workspace access (e.g. OpenCode in this repo): create problems/" + p.id + "/" + fork + "/ (one-shot from the parent), implement the fix, build, run the full suite with the Solution Runner (http://localhost:8787), save the report, and give me the table pass/fail per group + per-test times of the previously failing cases.");
+  L.push("IF you cannot touch the filesystem (e.g. chat-only ChatGPT/Gemini): return EXACTLY these four things:");
+  L.push("  1. diagnosis — what the evidence implies and what you verified against STATEMENT.md;");
+  L.push("  2. the COMPLETE improved " + (sol.lang === "java" ? "Main.java" : "source file (same entry name as the parent solution)") + " as ONE code block, compilable as-is;");
+  L.push("  3. what changed and why, in bullet points tied to the evidence above;");
+  L.push("  4. confidence + risks (which of the " + all.length + " tests could still fail and why).");
+  L.push("I will paste your source into problems/" + p.id + "/" + fork + "/ myself and re-run validation. Do NOT claim the tests pass unless I confirm the run.");
+
+  return { text: L.join("\n"), fork };
+}
+
+function verdictSuffix(f, args) {
+  if (f.verdict === "FAIL") return " (wrong answer)";
+
+  if (f.verdict === "TIMEOUT") return " (killed at " + args.timeoutMs + " ms)";
+  if (f.verdict === "RUNTIME-ERROR") return " (exit " + (f.exitCode ?? "?") + ")";
+  return "";
+}
+function guessHint(was) {
+  if (was.some(x => /overflow|2_31|2_63/i.test(x.name))) return "int/int32 overflow on large sums";
+  if (was.some(x => /missing/i.test(x.name))) return "boundary handling of missing elements";
+  if (was.some(x => /dupl/i.test(x.name))) return "duplicate-value handling";
+  if (was.some(x => /sorted|reversed/i.test(x.name))) return "pre-sorted/reversed input assumptions";
+  return "edge semantics";
+}
+function noNearNote(all, args) {
+  const bestPass = all.filter(x => x.verdict === "PASS");
+  const slowest = bestPass.length ? Math.max(...bestPass.map(x => x.durationMs || 0)) : 0;
+  return "; slowest passing test " + slowest + " ms — headroom " + Math.max(0, args.timeoutMs - slowest) + " ms";
+}
+
+/* ---- modal wiring ---- */
+$("btnImprove").addEventListener("click", () => {
+  const built = buildImprovementPrompt();
+  if (!built) return;
+  $("improvePrompt").textContent = built.text;
+  $("improveMeta").textContent = built.text.length.toLocaleString() + " chars · fork target: " + built.fork + " (parent stays untouched)";
+  $("improveBack").classList.remove("hidden");
+  line("lcompile", "improvement prompt built for " + currentSolution().name + " — fork target " + built.fork);
+});
+$("btnImproveClose").addEventListener("click", () => $("improveBack").classList.add("hidden"));
+$("improveBack").addEventListener("click", (e) => { if (e.target === $("improveBack")) $("improveBack").classList.add("hidden"); });
+$("btnImproveCopy").addEventListener("click", async () => {
+  const txt = $("improvePrompt").textContent;
+  try { await navigator.clipboard.writeText(txt); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch { void 0; }
+    ta.remove();
+  }
+  const b = $("btnImproveCopy"), old = b.textContent;
+  b.textContent = "copied ✓";
+  setTimeout(() => { b.textContent = old; }, 2000);
+});
+$("btnImproveDl").addEventListener("click", () => {
+  const p = currentProblem(), s = currentSolution();
+  const blob = new Blob([$("improvePrompt").textContent], { type: "text/markdown" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "improve-" + (p ? p.id : "problem") + "-" + (s ? s.name : "sol") + "-" + new Date().toISOString().slice(0, 10) + ".md";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("improveBack").classList.contains("hidden")) $("improveBack").classList.add("hidden");
+});
 
 /* stop outstanding run when the tab is closed (safety net) */
 window.addEventListener("beforeunload", () => {

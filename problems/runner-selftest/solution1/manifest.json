@@ -1,7 +1,0 @@
-{
-  "candidate_id": "runner-selftest/solution1",
-  "language": "python",
-  "algorithm": "trivial summation",
-  "purpose": "fixture for runner selftest — DELETE freely",
-  "status": "fixture"
-}

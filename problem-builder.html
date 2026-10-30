@@ -48,6 +48,29 @@
     padding: 6px 10px; color: var(--text); font-size: 13px; cursor: pointer;
   }
   .checks input, .inline-check input { accent-color: var(--accent); }
+  .hidden { display: none !important; }
+  /* import modal */
+  .modal-back { position: fixed; inset: 0; background: rgba(3,5,8,.62); display: flex; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: min(780px, 94vw); max-height: 92vh; overflow: auto; padding: 18px 20px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .modal h3 { margin: 0 0 4px; font-size: 16px; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+  .modal h3 .xbtn { margin-left: auto; background: var(--panel2); border: 1px solid var(--border); color: var(--muted); border-radius: 6px; padding: 3px 10px; cursor: pointer; font-size: 14px; }
+  .modal h3 .xbtn:hover { color: var(--danger); border-color: var(--danger); }
+  .mstep { margin-top: 12px; padding: 12px 14px; background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; }
+  .mstep h4 { margin: 0 0 8px; font-size: 12.5px; color: var(--accent2); text-transform: uppercase; letter-spacing: .6px; }
+  .modal pre.prompt-box, .modal textarea.json-box { width: 100%; background: #0a0d11; border: 1px solid var(--border); border-radius: 7px; color: var(--text); font: 11.5px/1.5 Consolas, monospace; padding: 9px 11px; }
+  .modal pre.prompt-box { max-height: 230px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 9px 0 0; }
+  .modal textarea.json-box { min-height: 140px; resize: vertical; margin: 9px 0 0; }
+  .import-status { font-size: 12.5px; margin-top: 9px; line-height: 1.6; }
+  .import-status .ok { color: var(--accent2); }
+  .import-status .err { color: var(--danger); }
+  .import-status .warnline { color: var(--warn); }
+  .import-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  /* fix-missing-fields wizard */
+  #fixBack .modal { width: min(640px, 94vw); }
+  #fixArea textarea, #fixArea input[type="text"], #fixArea input[type="number"] { width: 100%; background: #0a0d11; border: 1px solid var(--border); border-radius: 7px; color: var(--text); font: 12px/1.55 Consolas, monospace; padding: 8px 10px; resize: vertical; }
+  #fixBack input[type="number"] { width: 160px; }
+  #fixProgress { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; margin-top: 10px; }
+  #fixNav { display: flex; gap: 10px; margin-top: 14px; }
   .example-item { border: 1px solid var(--border); border-radius: 8px; background: var(--panel2); padding: 10px 12px; margin-bottom: 10px; }
   .example-item .ex-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; color: var(--muted); font-size: 12.5px; }
   .example-item label { margin-top: 6px; }
@@ -97,6 +120,10 @@
     <div class="panel">
       <h2>Identity</h2>
       <div class="body">
+        <div class="import-row" style="margin-bottom:10px">
+          <button class="btn" id="btnImport" type="button" style="flex:none">&#127229; Import problem (screenshot &rarr; JSON)</button>
+          <span class="help" style="flex:1;margin-top:0">Screenshot of the statement &rarr; ChatGPT/Gemini with the ready prompt &rarr; paste the JSON &rarr; form fills itself. You can still tweak everything before creating.</span>
+        </div>
         <div class="grid3">
           <div>
             <label for="pId">Problem ID (folder name) *
@@ -254,6 +281,55 @@
     <div id="log"></div>
   </aside>
 </main>
+
+<div id="importBack" class="modal-back hidden">
+  <div class="modal">
+    <h3>&#127229; Import problem from a screenshot
+      <button class="xbtn" id="btnImportClose" type="button" title="close">&times;</button>
+    </h3>
+    <div class="help" style="margin:0 0 2px">Workflow: take a screenshot of the problem statement &rarr; send it to ChatGPT / Gemini together with the prompt below &rarr; copy the model's JSON reply &rarr; paste it in step 2 &rarr; apply. Adjust anything afterwards, then Create as usual.</div>
+
+    <div class="mstep">
+      <h4>Step 1 &mdash; the extraction prompt <span style="color:var(--muted);text-transform:none;letter-spacing:0">(copy it and send it with the screenshot)</span></h4>
+      <div class="import-row">
+        <button class="btn primary" id="btnCopyPrompt" type="button" style="flex:none">&#128203; Copy prompt</button>
+        <button class="btn" id="btnPromptFromSelection" type="button" title="fills the prompt box from an optional Statement panel (uses current fields as context hints)" style="flex:none">&#9781; Add my current fields as context</button>
+        <span class="help" style="flex:1;margin-top:0">The prompt output contains ONLY JSON. Attach the screenshot in the SAME message.</span>
+      </div>
+      <pre class="prompt-box" id="importPrompt"></pre>
+    </div>
+
+    <div class="mstep">
+      <h4>Step 2 &mdash; paste the model's JSON and apply it to the form</h4>
+      <div class="import-row">
+        <label for="importFile" style="display:flex;align-items:center;gap:6px;margin:0;flex:none;cursor:pointer;color:var(--text);font-size:12.5px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 9px">&#128193; or load a .json file
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+        </label>
+        <button class="btn primary" id="btnImportApply" type="button" style="flex:none">&#10003; Validate &amp; apply</button>
+        <button class="btn" id="btnFixMissing" type="button" style="flex:none">&#129513; Fix missing fields one by one</button>
+      </div>
+      <textarea class="json-box" id="importJson" placeholder='Paste the ChatGPT / Gemini reply here. Markdown fences are tolerated — the first { ... last } JSON object is parsed.'></textarea>
+      <div class="import-status" id="importStatus"></div>
+    </div>
+  </div>
+</div>
+
+<div id="fixBack" class="modal-back hidden">
+  <div class="modal">
+    <h3>&#129513; Complete the missing fields
+      <button class="xbtn" id="btnFixClose" type="button" title="close">&times;</button>
+    </h3>
+    <div class="help" style="margin:0 0 2px">One field at a time, in the same order the intake questions will ask them. Prefilled with whatever is already known — edit freely. <b>Skip</b> leaves the field <code>UNKNOWN</code> for the intake checklist.</div>
+    <div id="fixProgress"></div>
+    <div class="mstep" id="fixArea"></div>
+    <div id="fixNav">
+      <button class="btn" id="btnFixBack" type="button">&larr; Back</button>
+      <button class="btn" id="btnFixSkip" type="button">Skip &mdash; leave unknown</button>
+      <button class="btn primary" id="btnFixNext" type="button" style="margin-left:auto">Next &rarr;</button>
+    </div>
+    <div class="import-status" id="fixStatus"></div>
+  </div>
+</div>
 
 <script>
 "use strict";
@@ -970,6 +1046,440 @@ function zip(files) {
   eocd.setUint32(12, cdSize, true); eocd.setUint32(16, offset, true);
   return new Blob([...chunks, ...central, new Uint8Array(eocd.buffer)], { type: "application/zip" });
 }
+
+/* ============================================================
+   import from screenshot -> model JSON -> form
+============================================================ */
+const IMPORT_PROMPT = [
+  "You are a problem-statement extractor for a competitive programming tool.",
+  "I am attaching a screenshot (and possibly extra text) of ONE competitive programming problem.",
+  "Convert what you see EXACTLY into the JSON schema below.",
+  "",
+  "Rules:",
+  "- Return ONLY the JSON object. No markdown, no code fences, no comments, no explanations.",
+  "- Copy text verbatim from the image. Do NOT solve the problem, do NOT add solutions or hints.",
+  "- Do NOT guess: if a fact is not visible/unclear, use null for that field.",
+  "- Keep line breaks inside JSON strings using \\n escapes. Keep markup like 10^9 as-is.",
+  "- constraints_lines: each numeric constraint on its own line inside ONE single string.",
+  "- languages: allowed values are \"c\", \"cpp\", \"java\", \"rust\", \"go\"; usually null unless the statement/judge names them.",
+  "- solution_count: leave null (decided later in the intake).",
+  "  ",
+  "Schema (fill every key):",
+  "{",
+  '  "title": string | null,',
+  '  "problem_id": string | null,            // short slug like "grid-network"; null if unclear',
+  '  "source": string | null,                // contest name / problem code / URL as shown',
+  '  "description": string,                  // the full problem narrative, verbatim',
+  '  "input_spec": string | null,            // input format section, verbatim',
+  '  "output_spec": string | null,           // output format section, verbatim',
+  '  "statement_notes": string | null,       // extra statements notes (scoring, judging, clarifications, multi-test format)',
+  '  "examples": [                           // ALL example blocks; empty array if none shown',
+  '    { "input": string, "output": string, "explanation": string | null }',
+  "  ],",
+  '  "constraints_lines": string | null,     // each constraint on its own line inside this one string',
+  '  "time_limit_seconds": number | null,',
+  '  "memory_limit_mb": number | null,',
+  '  "test_case_structure": string | null,   // single run vs first line T; multi-test format as written',
+  '  "output_requirements": string | null,   // exact match / tolerance / multiple valid orderings',
+  '  "special_restrictions": string | null,  // forbidden libs, stack/recursion limits, required class names',
+  '  "languages": ["c"|"cpp"|"java"|"rust"|"go"] | null,',
+  '  "solution_count": number | null',
+  "}",
+  "",
+  "Example of correct escaping when a value spans lines:",
+  '  "input_spec": "First line contains N.\\nNext N lines contain two integers a, b.\\n1 <= N <= 100000",',
+].join("\n");
+
+const IMPORT_KNOWN = new Set(["title", "problem_id", "source", "description", "input_spec", "output_spec",
+  "statement_notes", "examples", "constraints_lines", "time_limit_seconds", "memory_limit_mb",
+  "test_case_structure", "output_requirements", "special_restrictions", "languages", "solution_count"]);
+
+function importStatus(msg, cls) {
+  const el = $("importStatus");
+  const d = document.createElement("div");
+  d.className = cls || "";
+  d.textContent = msg;
+  el.appendChild(d);
+}
+function importStatusClear() { $("importStatus").innerHTML = ""; }
+
+const IMPORT_ESCAPES = /\\(?!(["\\/bfnrt]|u[0-9a-fA-F]{4}))/g;
+
+function findBadEscapes(t) {
+  const bad = [];
+  for (const m of t.matchAll(IMPORT_ESCAPES)) {
+    // capture the full token (\le, \cdot), not just the first letter
+    let j = m.index + 1, tok = t[m.index + 1];
+    while (j + 1 < t.length && /[A-Za-z]/.test(t[j + 1])) { j++; tok += t[j]; }
+    if (tok) bad.push("\\" + tok);
+  }
+  return [...new Set(bad)].slice(0, 8);
+}
+function repairInvalidEscapes(t) {
+  return t.replace(IMPORT_ESCAPES, "\\\\");
+}
+
+function parseImportText(raw) {
+  let t = String(raw || "").trim();
+  if (!t) return { ok: false, error: "nothing pasted", o: null };
+  try {
+    return { ok: true, error: null, o: JSON.parse(t) };
+  } catch { /* try fence / noise recovery */ }
+  const s = t.indexOf("{"), e = t.lastIndexOf("}");
+  if (s >= 0 && e === -1) {
+    return { ok: false, error: "the JSON looks truncated — there is a { but no closing }. Ask the model for the complete JSON (or re-copy it).", o: null };
+  }
+  if (s >= 0 && e > s) {
+    const sub = t.slice(s, e + 1);
+    try { return { ok: true, error: null, o: JSON.parse(sub) }; } catch { /* try repairs */ }
+    const bads = findBadEscapes(sub);
+    if (bads.length) {
+      // Model emitted raw LaTeX/markup (e.g. "0 \le A" or "3 \cdot 3") without
+      // escaping the backslash. Double the backslashes so the text survives
+      // literally and re-parse.
+      try {
+        const o = JSON.parse(repairInvalidEscapes(sub));
+        return { ok: true, error: null, o, repaired: bads };
+      } catch { /* fall through to the plain error */ }
+    }
+    try { JSON.parse(sub); } catch (err) {
+      return { ok: false, error: "the JSON between { and } is invalid: " + err.message +
+        " — usually the model left a plain backslash in a string (LaTeX like \\le, \\cdot). Ask the model to output valid JSON with escaped backslashes.", o: null };
+    }
+    return { ok: false, error: "invalid JSON between { and }", o: null };
+  }
+  return { ok: false, error: "no JSON object found — the reply did not contain { ... }", o: null };
+}
+
+function asLines(v) {
+  if (v == null) return "";
+  if (Array.isArray(v)) return v.map(x => String(x)).join("\n");
+  return String(v);
+}
+function csvOrNull(v) { return v == null ? "" : String(v); }
+function numOrNull(v) {
+  const n = (typeof v === "number") ? v : (v != null && v !== "" ? Number(v) : NaN);
+  return Number.isFinite(n) ? n : null;
+}
+function slugId(s) {
+  return String(s || "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function applyImport(o) {
+  importStatusClear();
+  const warns = [];
+  const applied = [];
+  if (!o || typeof o !== "object" || Array.isArray(o)) {
+    importStatus("✗ top-level JSON must be an object", "err");
+    return false;
+  }
+  for (const k of Object.keys(o)) if (!IMPORT_KNOWN.has(k)) warns.push("ignored unknown key: " + k);
+
+  const setV = (id, v, label) => {
+    const el = $(id);
+    if (!el) { warns.push("missing target field " + id); return; }
+    if (v === null || v === undefined || v === "") { if (label) warns.push((label || id) + " is empty/null — left for intake"); return; }
+    el.value = v;
+    applied.push(id);
+  };
+
+  setV("pTitle", csvOrNull(o.title), "title");
+  setV("pDesc", csvOrNull(o.description), "description");
+  const idv = csvOrNull(o.problem_id) || slugId(o.title || "");
+  setV("pId", idv, null);
+  setV("pSource", csvOrNull(o.source), null);
+  setV("pInputSpec", csvOrNull(o.input_spec), "input_spec");
+  setV("pOutputSpec", csvOrNull(o.output_spec), "output_spec");
+  setV("pNotes", asLines(o.statement_notes), null);
+  setV("pNumTests", csvOrNull(o.test_case_structure), "test_case_structure");
+  setV("pConstraints", asLines(o.constraints_lines), null);
+  setV("pOutputReq", asLines(o.output_requirements), null);
+  setV("pSpecial", asLines(o.special_restrictions), null);
+
+  const tl = numOrNull(o.time_limit_seconds);
+  if (tl != null) { $("pTime").value = String(tl); applied.push("pTime"); } else warns.push("time_limit_seconds missing — will be flagged UNKNOWN until intake");
+  const ml = numOrNull(o.memory_limit_mb);
+  if (ml != null) { $("pMemory").value = String(ml); applied.push("pMemory"); } else warns.push("memory_limit_mb missing — will be flagged UNKNOWN until intake");
+
+  // examples
+  const exs = Array.isArray(o.examples) ? o.examples.filter(Boolean) : [];
+  $("examplesList").innerHTML = "";
+  let exCount = 0;
+  for (const e of exs) {
+    const inp = e.input != null ? String(e.input) : "";
+    const outp = e.output != null ? String(e.output) : "";
+    const expl = e.explanation != null ? String(e.explanation) : (e.expl != null ? String(e.expl) : "");
+    if (!inp && !outp) continue;
+    addExample({ input: inp, output: outp, expl });
+    exCount++;
+  }
+  if (!exCount) { addExample(); warns.push("no usable examples in the reply — start from one empty row"); }
+
+  // languages
+  const alias = { c: "c", c17: "c", "c++": "cpp", cpp: "cpp", java: "java", rust: "rust", go: "go", golang: "go" };
+  const langs = Array.isArray(o.languages) ? o.languages.map(x => alias[String(x).toLowerCase()]).filter(Boolean) : [];
+  if (langs.length) {
+    document.querySelectorAll('input[name="lang"]').forEach(cb => { cb.checked = langs.includes(cb.value); });
+    applied.push("languages");
+    importLangsPending = false;
+  } else warns.push("languages not set — intake will ask (docs/INTAKE.md Q2)"), importLangsPending = true;
+
+  const sc = numOrNull(o.solution_count);
+  if (sc != null && sc >= 1 && sc <= 10) { $("pSolutions").value = String(sc); applied.push("pSolutions"); }
+  if (o.goal && typeof o.goal === "string" && ["recommend", "simplest", "asymptotic", "speed", "memory", "tradeoffs"].includes(o.goal)) {
+    $("pGoal").value = o.goal; applied.push("pGoal");
+  }
+
+  refreshPreview();
+  importStatus("✔ applied " + applied.length + " field group(s)" + (exCount ? " · " + exCount + " example(s)" : ""), "ok");
+  if (warns.length) {
+    warns.forEach(w => importStatus("⚠ " + w, "warnline"));
+    importStatus("Fill the empty fields in the form; the intake checklist will keep flagging anything unresolved.", "warnline");
+  }
+  return true;
+}
+
+/* ============================================================
+   fix-missing-fields wizard — one field at a time
+============================================================ */
+let importLangsPending = false; // true when the import left "languages" null even though form defaults are checked
+const FIX_FIELDS = [  { key: "description",          label: "Problem description",        target: "pDesc",       kind: "area", q: "The full problem narrative, verbatim from the statement. This is required for the workflow — try to fill it." },
+  { key: "input_spec",           label: "Input format",               target: "pInputSpec",  kind: "area", q: "How the input is given: line by line, what each line contains, ranges." },
+  { key: "output_spec",          label: "Output format",              target: "pOutputSpec", kind: "area", q: "What to print and the exact format." },
+  { key: "constraints",          label: "Constraints",                target: "pConstraints",kind: "area", q: "One constraint on each line (e.g. 1 <= N <= 10^5)." },
+  { key: "time_limit",           label: "Time limit (seconds)",       target: "pTime",       kind: "num",  q: "Official time limit. Leave blank if the statement does not say." },
+  { key: "memory_limit",         label: "Memory limit (MB)",          target: "pMemory",     kind: "num",  q: "Official memory limit. Leave blank if the statement does not say." },
+  { key: "test_case_structure",  label: "Test-case structure",        target: "pNumTests",   kind: "text", q: "Single run, or first line T then T cases inside one input? Quote the statement." },
+  { key: "output_requirements",  label: "Output requirements",        target: "pOutputReq",  kind: "area", q: "Exact match, tolerance, or multiple valid answers? Empty = strict exact match rule applies." },
+  { key: "special_restrictions", label: "Special restrictions",       target: "pSpecial",    kind: "area", q: "Forbidden libraries, stack limits, required class names. Empty if none." },
+  { key: "source",               label: "Source",                     target: "pSource",     kind: "text", q: "Contest name / problem code / URL, if known." },
+  { key: "statement_notes",      label: "Statement notes",            target: "pNotes",      kind: "area", q: "Scoring, judging, clarifications, subtasks. Empty if none." },
+  { key: "languages",            label: "Languages",                  kind: "langs",                       q: "Which languages will the solutions be written in?" },
+  { key: "solution_count",       label: "Requested solutions (N)",    target: "pSolutions",  kind: "num",  q: "How many independent solutions should the workflow produce? (1-10, default 2)" },
+];
+let fixState = null;
+
+function findMissingFields() {
+  return FIX_FIELDS.filter(f =>
+    f.kind === "langs"
+      ? (importLangsPending || !document.querySelector('input[name="lang"]:checked'))
+      : !$(f.target).value.trim());
+}
+function findMissingCount() { return findMissingFields().length; }
+
+function openFixWizard() {
+  const todo = findMissingFields();
+  if (!todo.length) {
+    importStatusClear();
+    importStatus("✔ nothing missing — every owned field is already filled.", "ok");
+    return;
+  }
+  fixState = { todo, i: 0, answers: {} };
+  for (const f of todo) fixState.answers[f.key] = null;
+  $("fixStatus").innerHTML = "";
+  $("fixBack").classList.remove("hidden");
+  renderFixStep();
+}
+
+function renderFixStep() {
+  const f = fixState.todo[fixState.i];
+  const n = fixState.todo.length;
+  $("fixProgress").textContent = "field " + (fixState.i + 1) + " of " + n;
+  $("btnFixBack").disabled = fixState.i === 0;
+  $("btnFixNext").textContent = (fixState.i === n - 1) ? "\u2714 Apply answers to the form" : "Next \u2192";
+
+  const area = $("fixArea");
+  area.innerHTML = "";
+  const h = document.createElement("h4");
+  h.style.cssText = "margin:0 0 6px;font-size:13px;color:var(--text);text-transform:none;letter-spacing:0";
+  h.textContent = f.label;
+  area.appendChild(h);
+  const q = document.createElement("div");
+  q.className = "help";
+  q.style.cssText = "margin:0 0 10px";
+  q.textContent = f.q;
+  area.appendChild(q);
+
+  const cur = fixState.answers[f.key];
+  if (f.kind === "langs") {
+    const src = Array.isArray(cur) ? cur : [...document.querySelectorAll('input[name="lang"]:checked')].map(x => x.value);
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "display:flex;gap:18px;flex-wrap:wrap;padding:6px 0";
+    wrap.innerHTML = ["c", "cpp", "java", "rust", "go"].map(v =>
+      '<label style="display:inline-flex;gap:6px;align-items:center;margin:0;cursor:pointer;text-transform:none;letter-spacing:0">' +
+      '<input type="checkbox" name="fixLang" value="' + v + '"' + (src.includes(v) ? " checked" : "") + '> ' + v + '</label>').join("");
+    area.appendChild(wrap);
+  } else if (f.kind === "num") {
+    const inp = document.createElement("input");
+    inp.type = "number";
+    if (f.key === "solution_count") { inp.min = "1"; inp.max = "10"; } else { inp.min = "0"; inp.step = f.key === "time_limit" ? "0.1" : "1"; }
+    inp.value = (cur != null && cur !== "") ? String(cur) : (f.target ? $(f.target).value : "");
+    area.appendChild(inp);
+    inp.focus();
+  } else if (f.kind === "text") {
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.value = (cur != null && cur !== "") ? String(cur) : (f.target ? $(f.target).value : "");
+    area.appendChild(inp);
+    inp.focus();
+  } else {
+    const ta = document.createElement("textarea");
+    ta.rows = f.key === "description" ? 7 : 4;
+    ta.value = (cur != null && cur !== "") ? String(cur) : (f.target ? $(f.target).value : "");
+    area.appendChild(ta);
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }
+}
+
+function collectCurrent() {
+  if (!fixState) return;
+  const f = fixState.todo[fixState.i];
+  const area = $("fixArea");
+  if (f.kind === "langs") {
+    fixState.answers[f.key] = [...area.querySelectorAll("input[name=fixLang]:checked")].map(x => x.value);
+  } else {
+    const w = area.querySelector("textarea, input");
+    fixState.answers[f.key] = w ? w.value : null;
+  }
+}
+function nextFix() {
+  collectCurrent();
+  $("fixStatus").innerHTML = "";
+  if (fixState.i >= fixState.todo.length - 1) { finishFix(); return; }
+  fixState.i++;
+  renderFixStep();
+}
+function finishFix() {
+  collectCurrent();
+  const { todo, answers } = fixState;
+  let applied = 0;
+  const skipped = [];
+  for (const f of todo) {
+    let v = answers[f.key];
+    if (f.kind === "langs") {
+      importLangsPending = false;
+      if (Array.isArray(v) && v.length) {
+        document.querySelectorAll('input[name="lang"]').forEach(cb => { cb.checked = v.includes(cb.value); });
+        applied++;
+      } else skipped.push(f.label);
+      continue;
+    }
+    if (f.kind === "num") {
+      v = (v == null || String(v).trim() === "") ? NaN : Number(v);
+      if (!Number.isFinite(v)) { skipped.push(f.label); continue; }
+      $(f.target).value = String(v); applied++; continue;
+    }
+    v = v == null ? "" : String(v).trim();
+    if (v !== "") { $(f.target).value = v; applied++; } else skipped.push(f.label);
+  }
+  refreshPreview();
+  $("fixBack").classList.add("hidden");
+  fixState = null;
+  importStatusClear();
+  importStatus("\u2714 completion pass applied " + applied + " field(s) to the form.", "ok");
+  skipped.forEach(s => importStatus("\u26a0 left unknown: " + s + " — intake will flag it", "warnline"));
+  const still = findMissingCount();
+  importStatus(still ? still + " field(s) are still empty — you can re-run the wizard or fill them in the form." : "\u2714 all owned fields are now filled.", still ? "warnline" : "ok");
+}
+
+/* ---- wizard wiring ---- */
+$("btnFixMissing").addEventListener("click", openFixWizard);
+$("btnFixBack").addEventListener("click", () => { collectCurrent(); fixState.i--; renderFixStep(); });
+$("btnFixSkip").addEventListener("click", () => {
+  fixState.answers[fixState.todo[fixState.i].key] = null;
+  if (fixState.i >= fixState.todo.length - 1) finishFix(); else { fixState.i++; renderFixStep(); }
+});
+$("btnFixNext").addEventListener("click", nextFix);
+$("btnFixClose").addEventListener("click", () => $("fixBack").classList.add("hidden"));
+$("fixBack").addEventListener("click", (e) => { if (e.target === $("fixBack")) { collectCurrent(); $("fixBack").classList.add("hidden"); } });
+$("fixArea").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !fixState) return;
+  if (fixState.todo[fixState.i].kind === "area") return; // newline in textareas
+  e.preventDefault();
+  nextFix();
+});
+
+/* ---- wiring ---- */
+$("btnImport").addEventListener("click", () => {
+  $("importPrompt").textContent = IMPORT_PROMPT;
+  $("importBack").classList.remove("hidden");
+  $("importJson").focus();
+  importStatusClear();
+});
+$("btnImportClose").addEventListener("click", () => $("importBack").classList.add("hidden"));
+$("importBack").addEventListener("click", (e) => { if (e.target === $("importBack")) $("importBack").classList.add("hidden"); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (!$("fixBack").classList.contains("hidden")) { collectCurrent(); $("fixBack").classList.add("hidden"); importStatus("completion pass paused — use “Fix missing fields one by one” to resume.", "warnline"); }
+    else if (!$("importBack").classList.contains("hidden")) $("importBack").classList.add("hidden");
+  }
+});
+$("btnCopyPrompt").addEventListener("click", async () => {
+  const btn = $("btnCopyPrompt");
+  const old = btn.textContent;
+  try {
+    await navigator.clipboard.writeText(IMPORT_PROMPT);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = IMPORT_PROMPT;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch { importStatus("✗ could not copy — select the prompt box text manually", "err"); }
+    ta.remove();
+  }
+  btn.textContent = "copied ✓";
+  importStatusClear();
+  importStatus("prompt copied — attach your screenshot in the SAME message to ChatGPT/Gemini", "ok");
+  setTimeout(() => { btn.textContent = old; }, 2000);
+});
+$("btnPromptFromSelection").addEventListener("click", () => {
+  importStatusClear();
+  const ctx = {
+    title: val("pTitle"),
+    constraints: val("pConstraints"),
+    time_limit_seconds: val("pTime") ? Number(val("pTime")) : null,
+    memory_limit_mb: val("pMemory") ? Number(val("pMemory")) : null,
+  };
+  const clean = Object.fromEntries(Object.entries(ctx).filter(([, v]) => v !== null && v !== ""));
+  importStatus("context hint ready: " + JSON.stringify(clean).slice(0, 220) + " — paste your screenshot and this prompt note into the model chat.", "warnline");
+  $("importPrompt").textContent = IMPORT_PROMPT + "\n\n--- Already known from the user (do not change, use as-is): " + JSON.stringify(clean);
+});
+$("btnImportApply").addEventListener("click", () => {
+  const parsed = parseImportText($("importJson").value);
+  if (!parsed.ok) { importStatusClear(); importStatus("✗ " + parsed.error, "err"); return; }
+  const okApply = applyImport(parsed.o);
+  if (okApply && parsed.repaired && parsed.repaired.length) {
+    importStatus("⚠ repaired unescaped backslash(es): " + parsed.repaired.join(", ") + " — the model emitted raw LaTeX inside JSON strings; backslashes were doubled so the text survives verbatim.", "warnline");
+  }
+  if (okApply) {
+    const miss = findMissingCount();
+    if (miss) { importStatus(miss + " field(s) still empty — completing them one by one now ✦", "warnline"); openFixWizard(); }
+  }
+});
+$("importFile").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    $("importJson").value = String(rd.result || "");
+    importStatusClear();
+    importStatus("loaded " + f.name + " — review it and click Validate & apply, or just drag-drop is not needed here.", "ok");
+  };
+  rd.onerror = () => importStatus("✗ could not read " + f.name, "err");
+  rd.readAsText(f);
+});
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!f || !/\.json$/i.test(f.name)) return;
+  const rd = new FileReader();
+  rd.onload = () => { $("importJson").value = String(rd.result || ""); importStatusClear(); importStatus("dropped " + f.name + " — click Validate & apply", "ok"); };
+  rd.readAsText(f);
+});
 
 /* ============================================================
    init

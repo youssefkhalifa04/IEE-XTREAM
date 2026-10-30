@@ -58,6 +58,7 @@ The source-code implementation is built incrementally; the documentation describ
 Two ways to create the folder:
 
 1. **Problem Builder (recommended):** open `problem-builder.html` in Chrome or Edge, paste the statement/examples/images, and click **Create in /problems**. It writes `STATEMENT.md`, `PROBLEM.md`, `README.md`, `config.yaml`, the folder skeleton, and copies assets automatically. Firefox/Safari: use **Download .zip** and extract into `problems/`.
+   - **Import problem:** don't feel like typing? Take a screenshot of the statement, click **🃽 Import problem**, copy the extraction prompt, send prompt + screenshot to ChatGPT/Gemini, and paste the JSON the model replies with (markdown fences are tolerated). The form fills itself; adjust anything before creating. Fields the model left empty stay flagged `UNKNOWN` for the intake.
 2. **Manual:** copy `templates/problem/` to `problems/<problem-id>/`.
 
 Then (only for the manual route — the Problem Builder fills these for you):
@@ -84,6 +85,7 @@ node solution-runner.mjs --open     # serves the UI at http://localhost:8787 (en
 - **Controls:** tick test cases per group or tick all, per-run timeout/memory, comparison normalization (CRLF / trailing spaces / blank lines), manual stdin, Stop (aborts mid-run, kills the container), Save report.
 - **It produces:** live stdout/stderr console, per-test PASS/FAIL/TIMEOUT/NO-EXPECTED verdicts with durations and exit codes, an expected-vs-actual diff pane.
 - **Save report** writes `problems/<id>/reports/run-<ts>.md` and copies each failing test's input/expected/actual into `problems/<id>/artifacts/run-<ts>/…` (Phase-4 evidence).
+- **🧠 Improvement prompt** (after a run with failures): builds a ready-to-send prompt for your coding agent / ChatGPT-Gemini that captures *this* candidate's situation — problem + candidate paths, run mode and limits, per-group stats, every failing test with verdict/duration/exit code and expected-vs-actual excerpts, a data-driven focus list (wrong answer vs I/O-bound timeouts vs runtime crashes), and the fork rules: the fix must go into a **new, never-before-used `solutionN` fork copied from the failing parent** (`solution1` stays byte-identical), `tests/` and expected outputs may not be touched, limits may not be relaxed, and the gate is "all failing tests now pass + zero regressions". Copy or download it as `.md`; if the agent is chat-only it returns the improved source in one code block that you paste into the fork yourself.
 - Docker images used (pinned tags, pulled on first use): `gcc:13-bookworm`, `eclipse-temurin:21-jdk`, `rust:1.86-slim`, `golang:1.24-bookworm`, `python:3.12-slim`.
 
 Locally measured runtime ≠ official judge behaviour. A runner PASS is evidence, not acceptance.
